@@ -1,10 +1,10 @@
-input_pdfs/*.pdf
-input_pdfs/*.jpg
-input_pdfs/*.jpeg
-input_pdfs/*.png
-input_pdfs/*.JPG
-input_pdfs/*.JPEG
-input_pdfs/*.PNG
+input/*.pdf
+input/*.jpg
+input/*.jpeg
+input/*.png
+input/*.JPG
+input/*.JPEG
+input/*.PNG
 output/*.jsonl
 output/*.html
 output/*.csv

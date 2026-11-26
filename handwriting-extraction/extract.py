@@ -7,7 +7,7 @@ Claude Code CLI(`claude -p`)를 구독 계정으로 호출해 PDF·JPG·PNG에 �
 플래그를 함께 매겨 output/results.html 리포트로 정리한다.
 
 사용법 (Windows는 실행하기.bat 더블클릭으로 대체 가능):
-    1) input_pdfs/ 폴더에 PDF 또는 JPG/JPEG/PNG 파일들을 넣는다.
+    1) input/ 폴더에 PDF 또는 JPG/JPEG/PNG 파일들을 넣는다.
     2) `claude` CLI가 설치되어 있고 로그인되어 있는지 확인한다.
     3) python3 extract.py 실행.
     4) output/results.html 을 브라우저로 열어서 확인한다.
@@ -32,14 +32,14 @@ from pathlib import Path
 # ---- 설정값 (필요에 따라 조정) -------------------------------------------
 
 BASE_DIR = Path(__file__).resolve().parent
-INPUT_DIR = BASE_DIR / "input_pdfs"
+INPUT_DIR = BASE_DIR / "input"
 OUTPUT_DIR = BASE_DIR / "output"
 RESULTS_JSONL = OUTPUT_DIR / "results.jsonl"   # 처리 결과 원본 (재개 판단 기준)
 RESULTS_HTML = OUTPUT_DIR / "results.html"     # 사람이 보는 최종 리포트
 RESULTS_CSV = OUTPUT_DIR / "results.csv"       # 메모장/엑셀에 복사·붙여넣기용
 DEBUG_LOG = OUTPUT_DIR / "debug_last_batch.txt"  # 문제 생기면 확인용 (가장 최근 배치의 원본 응답)
 
-# input_pdfs/ 안에서 이 확장자들을 찾는다 (대소문자 구분 없이)
+# input/ 안에서 이 확장자들을 찾는다 (대소문자 구분 없이)
 INPUT_EXTENSIONS = (".pdf", ".jpg", ".jpeg", ".png")
 
 BATCH_SIZE = 8              # 한 번의 claude 호출에 묶어서 보낼 파일 개수
@@ -86,9 +86,9 @@ def build_prompt(file_paths):
 대상 파일:
 {file_list}
 
-결과 JSON의 "filename"에는 위 목록의 폴더 경로(input_pdfs/)는 빼고
-파일 이름만 정확히 적어라. 예를 들어 위 목록에 "input_pdfs/example.jpg"가
-있다면 filename은 "input_pdfs/example.jpg"가 아니라 "example.jpg"로 적어라.
+결과 JSON의 "filename"에는 위 목록의 폴더 경로(input/)는 빼고
+파일 이름만 정확히 적어라. 예를 들어 위 목록에 "input/example.jpg"가
+있다면 filename은 "input/example.jpg"가 아니라 "example.jpg"로 적어라.
 목록에 있는 파일 개수만큼 빠짐없이 결과를 포함하라.
 
 다른 설명이나 코드블록 없이, 아래 형식의 JSON 배열만 출력하라:
@@ -115,13 +115,22 @@ def call_claude(prompt: str) -> str:
             "정상적으로 실행되는지 먼저 확인해주세요."
         )
     result = subprocess.run(
-        [CLAUDE_CMD, "-p", prompt, "--output-format", "json"],
+        [CLAUDE_CMD, "-p", prompt, "--output-format", "json", "--allowedTools", "Read"],
         capture_output=True,
         text=True,
         cwd=str(BASE_DIR),
     )
     combined_output = (result.stdout or "") + (result.stderr or "")
     if result.returncode != 0:
+        try:
+            DEBUG_LOG.parent.mkdir(parents=True, exist_ok=True)
+            DEBUG_LOG.write_text(
+                f"claude CLI 오류 (returncode={result.returncode})\n\n"
+                f"--- stdout ---\n{result.stdout}\n\n--- stderr ---\n{result.stderr}",
+                encoding="utf-8",
+            )
+        except Exception:
+            pass
         raise RuntimeError(f"claude CLI 오류 (returncode={result.returncode}): {combined_output[:500]}")
 
     try:
@@ -201,7 +210,7 @@ def extract_json_array(text: str):
 
 
 def normalize_filename(raw: str) -> str:
-    """Claude가 filename을 'input_pdfs/x.jpg'나 전체 경로로 돌려줘도
+    """Claude가 filename을 'input/x.jpg'나 전체 경로로 돌려줘도
     맨 끝 파일 이름만 남기고 잘라내, 원래 파일명과 안정적으로 매칭한다."""
     return raw.replace("\\", "/").rsplit("/", 1)[-1].strip()
 
@@ -458,7 +467,7 @@ def main():
 
     if not INPUT_DIR.exists():
         INPUT_DIR.mkdir(parents=True)
-        print(f"input_pdfs 폴더가 없어서 새로 만들었습니다: {INPUT_DIR}")
+        print(f"input 폴더가 없어서 새로 만들었습니다: {INPUT_DIR}")
         print("이 폴더 안에 PDF 또는 JPG/JPEG/PNG 파일들을 넣고 다시 실행해주세요.")
         sys.exit(1)
 
@@ -470,14 +479,14 @@ def main():
         allowed = ", ".join(INPUT_EXTENSIONS)
         print(f"{INPUT_DIR} 안에 처리할 파일이 없습니다 ({allowed} 중 하나여야 합니다).")
 
-        # 사용자가 input_pdfs 폴더가 아니라 그 바로 바깥(extract.py 옆)에
+        # 사용자가 input 폴더가 아니라 그 바로 바깥(extract.py 옆)에
         # 실수로 파일을 넣어둔 흔한 경우를 잡아서 알려준다.
         stray = sorted(
             p.name for p in BASE_DIR.iterdir()
             if p.is_file() and p.suffix.lower() in INPUT_EXTENSIONS
         )
         if stray:
-            print(f"참고: input_pdfs 폴더가 아니라 그 바로 바깥쪽에 {len(stray)}개 파일이 있습니다:")
+            print(f"참고: input 폴더가 아니라 그 바로 바깥쪽에 {len(stray)}개 파일이 있습니다:")
             for name in stray[:5]:
                 print(f"  - {name}")
             if len(stray) > 5:
@@ -505,7 +514,7 @@ def main():
     flagged_count = 0
 
     for batch_names in chunk(remaining, BATCH_SIZE):
-        batch_paths = [f"input_pdfs/{name}" for name in batch_names]
+        batch_paths = [f"input/{name}" for name in batch_names]
         prompt = build_prompt(batch_paths)
 
         print(f"\n배치 처리 중 ({len(batch_names)}개): {', '.join(batch_names)}")
