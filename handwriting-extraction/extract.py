@@ -6,7 +6,7 @@ Claude Code CLI(`claude -p`)를 구독 계정으로 호출해 PDF·JPG·PNG에 �
 손글씨를 텍스트로 옮기고, 판독 신뢰도·언어·내용 정책(부적절한 요청 등)
 플래그를 함께 매겨 output/results.html 리포트로 정리한다.
 
-사용법 (Windows는 실행하기.bat 더블클릭으로 대체 가능):
+사용법 (Windows는 RUN.bat 더블클릭으로 대체 가능):
     1) input/ 폴더에 PDF 또는 JPG/JPEG/PNG 파일들을 넣는다.
     2) `claude` CLI가 설치되어 있고 로그인되어 있는지 확인한다.
     3) python3 extract.py 실행.
