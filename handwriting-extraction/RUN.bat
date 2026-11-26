@@ -11,15 +11,18 @@ echo  and retry automatically. Do not close it.
 echo ============================================
 echo.
 
-where python >nul 2>nul
+rem Prefer the "py" launcher: it only exists on a real python.org install.
+rem Plain "python" can resolve to a useless Windows Store stub that does
+rem nothing but print "Python" and exit, even when real Python exists too.
+where py >nul 2>nul
 if %ERRORLEVEL%==0 (
-    python -X utf8 extract.py
+    py -3 -X utf8 extract.py
     goto :done
 )
 
-where py >nul 2>nul
+where python >nul 2>nul
 if %ERRORLEVEL%==0 (
-    py -X utf8 extract.py
+    python -X utf8 extract.py
     goto :done
 )
 
