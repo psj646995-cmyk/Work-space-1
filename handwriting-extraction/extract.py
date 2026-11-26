@@ -457,7 +457,9 @@ def main():
         sys.exit(1)
 
     if not INPUT_DIR.exists():
-        print(f"입력 폴더가 없습니다: {INPUT_DIR}")
+        INPUT_DIR.mkdir(parents=True)
+        print(f"input_pdfs 폴더가 없어서 새로 만들었습니다: {INPUT_DIR}")
+        print("이 폴더 안에 PDF 또는 JPG/JPEG/PNG 파일들을 넣고 다시 실행해주세요.")
         sys.exit(1)
 
     all_files = sorted(
@@ -466,7 +468,23 @@ def main():
     )
     if not all_files:
         allowed = ", ".join(INPUT_EXTENSIONS)
-        print(f"{INPUT_DIR} 안에 처리할 파일이 없습니다 ({allowed} 중 하나여야 합니다). 먼저 파일을 넣어주세요.")
+        print(f"{INPUT_DIR} 안에 처리할 파일이 없습니다 ({allowed} 중 하나여야 합니다).")
+
+        # 사용자가 input_pdfs 폴더가 아니라 그 바로 바깥(extract.py 옆)에
+        # 실수로 파일을 넣어둔 흔한 경우를 잡아서 알려준다.
+        stray = sorted(
+            p.name for p in BASE_DIR.iterdir()
+            if p.is_file() and p.suffix.lower() in INPUT_EXTENSIONS
+        )
+        if stray:
+            print(f"참고: input_pdfs 폴더가 아니라 그 바로 바깥쪽에 {len(stray)}개 파일이 있습니다:")
+            for name in stray[:5]:
+                print(f"  - {name}")
+            if len(stray) > 5:
+                print(f"  ... 외 {len(stray) - 5}개")
+            print(f"이 파일들을 '{INPUT_DIR}' 폴더 안으로 옮겨주세요.")
+        else:
+            print("먼저 파일을 넣어주세요.")
         sys.exit(1)
 
     done = load_already_processed()
