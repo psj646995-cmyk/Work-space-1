@@ -115,7 +115,12 @@ def call_claude(prompt: str) -> str:
             "정상적으로 실행되는지 먼저 확인해주세요."
         )
     result = subprocess.run(
-        [CLAUDE_CMD, "-p", prompt, "--output-format", "json", "--allowedTools", "Read"],
+        [
+            CLAUDE_CMD, "-p", prompt,
+            "--output-format", "json",
+            "--allowedTools", "Read",
+            "--permission-mode", "dontAsk",
+        ],
         capture_output=True,
         text=True,
         cwd=str(BASE_DIR),
@@ -131,7 +136,19 @@ def call_claude(prompt: str) -> str:
             )
         except Exception:
             pass
-        raise RuntimeError(f"claude CLI 오류 (returncode={result.returncode}): {combined_output[:500]}")
+
+        # stdout이 JSON이면 실제 원인이 담긴 "result"/"error" 필드를 뽑아서 보여준다.
+        # (앞부분만 잘라서 보여주면 정작 중요한 결과 필드가 잘려 안 보이는 경우가 많다.)
+        detail = combined_output[:300]
+        try:
+            envelope = json.loads(result.stdout)
+            detail = envelope.get("result") or envelope.get("error") or detail
+        except json.JSONDecodeError:
+            pass
+        raise RuntimeError(
+            f"claude CLI 오류 (returncode={result.returncode}): {detail}\n"
+            f"(전체 내용은 output/debug_last_batch.txt 에 저장됨)"
+        )
 
     try:
         envelope = json.loads(result.stdout)
