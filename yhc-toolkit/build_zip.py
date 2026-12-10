@@ -1,4 +1,6 @@
-"""Build YHC_도구모음.zip (A/B/C tools + read-me) at the repo root.
+"""Build YHC_도구모음.zip for other computers (A and C only + read-me) at the repo root.
+
+B (handwriting) is left out on purpose: it needs Claude Code and a paid plan.
 
 Run from anywhere:  python3 yhc-toolkit/build_zip.py
 """
@@ -9,7 +11,6 @@ REPO = Path(__file__).resolve().parent.parent
 TOP = "YHC_도구모음"
 TOOLS = {
     "A_크리스마스카드 프로그램": REPO / "christmas-letter",
-    "B_글자추출 프로그램": REPO / "handwriting-extraction",
     "C_사진용량 줄이기 프로그램": REPO / "photo-resizer",
 }
 SKIP_NAMES = {".gitignore", ".gitkeep", "__pycache__", "log.txt", ".DS_Store"}

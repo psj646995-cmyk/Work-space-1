@@ -257,8 +257,10 @@ def compose_one(child_id: str, child_name: str, letter_text: str,
     반환한다(호출부에서 경고로 기록하도록)."""
     register_fonts()
 
-    reader = PdfReader(str(TEMPLATE_PATH))
-    page = reader.pages[0]
+    # 템플릿을 writer 에 복제한 뒤 그 페이지에 합성한다. (pypdf 7 부터는
+    # writer 에 붙지 않은 페이지에 merge_page 를 하면 오류가 난다)
+    writer = PdfWriter(clone_from=str(TEMPLATE_PATH))
+    page = writer.pages[0]
     page_w = float(page.mediabox.width)
     page_h = float(page.mediabox.height)
 
@@ -284,8 +286,6 @@ def compose_one(child_id: str, child_name: str, letter_text: str,
     overlay_reader = PdfReader(overlay_buf)
     page.merge_page(overlay_reader.pages[0])
 
-    writer = PdfWriter()
-    writer.add_page(page)
     pdf_buf = io.BytesIO()
     writer.write(pdf_buf)
 

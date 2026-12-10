@@ -1,5 +1,6 @@
-reportlab>=4.0
-pypdf>=4.0
-Pillow>=10.0
-openpyxl>=3.1
-PyMuPDF>=1.24
+# 최신 버전이 나와 동작이 바뀌어도 망가지지 않도록, 확인된 범위 안에서만 설치합니다.
+reportlab>=4.0,<6
+pypdf>=5.0,<8
+Pillow>=10.0,<14
+openpyxl>=3.1,<4
+PyMuPDF>=1.24,<3
