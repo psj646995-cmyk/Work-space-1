@@ -9,20 +9,21 @@ echo  Please keep this window open until it finishes.
 echo ============================================
 echo.
 echo [Step 1] Looking for Python...
-rem Each candidate is actually RUN. The fake "python" shortcut from the
-rem Microsoft Store (it only prints "Python" and does nothing) is skipped.
-set "PY="
-call :trycmd "py -3"
-call :trycmd "python"
-call :trycmd "python3"
-for /d %%D in ("%LocalAppData%\Programs\Python\Python3*" "%ProgramFiles%\Python3*" "%ProgramFiles(x86)%\Python3*" "%SystemDrive%\Python3*" "%UserProfile%\anaconda3" "%UserProfile%\miniconda3" "%LocalAppData%\anaconda3" "%ProgramData%\anaconda3" "%ProgramData%\miniconda3") do (
-    if exist "%%~D\python.exe" call :tryexe "%%~D\python.exe"
-)
+call :findpy
 if defined PY goto :havepy
 echo.
-echo [ERROR] No working Python was found ^(checked PATH and the usual install folders^).
+echo     Python is not installed. Installing it automatically now...
+echo     This takes 1-3 minutes. If Windows asks for permission, click Yes.
 echo.
-echo  How to fix:
+call :installpy
+echo.
+echo     Checking again...
+call :findpy
+if defined PY goto :havepy
+echo.
+echo [ERROR] Python could not be installed automatically.
+echo.
+echo  Please install it by hand:
 echo   1. Go to https://www.python.org/downloads/ and install Python.
 echo   2. On the FIRST install screen, check the box
 echo      "Add python.exe to PATH" before clicking Install.
@@ -32,6 +33,37 @@ echo  If Python is already installed and you still see this:
 echo   Windows Settings - Apps - Advanced app settings -
 echo   App execution aliases - turn OFF "python.exe" and "python3.exe".
 goto :done
+
+:findpy
+rem Each candidate is actually RUN. The fake "python" shortcut from the
+rem Microsoft Store (it only prints "Python" and does nothing) is skipped.
+call :trycmd "py -3"
+call :trycmd "python"
+call :trycmd "python3"
+for /d %%D in ("%LocalAppData%\Programs\Python\Python3*" "%ProgramFiles%\Python3*" "%ProgramFiles(x86)%\Python3*" "%SystemDrive%\Python3*" "%UserProfile%\anaconda3" "%UserProfile%\miniconda3" "%LocalAppData%\anaconda3" "%ProgramData%\anaconda3" "%ProgramData%\miniconda3") do (
+    if exist "%%~D\python.exe" call :tryexe "%%~D\python.exe"
+)
+goto :eof
+
+:installpy
+where winget >nul 2>nul
+if errorlevel 1 goto :installpy_direct
+echo     Installing with winget ^(Windows package manager^)...
+winget install -e --id Python.Python.3.12 --scope user --silent --accept-package-agreements --accept-source-agreements
+if exist "%LocalAppData%\Programs\Python\Python312\python.exe" goto :eof
+echo     winget did not work. Trying a direct download instead...
+:installpy_direct
+set "PYINST=%TEMP%\python-3.12.10-amd64.exe"
+echo     Downloading Python 3.12 from python.org...
+powershell -NoProfile -ExecutionPolicy Bypass -Command "[Net.ServicePointManager]::SecurityProtocol='Tls12'; Invoke-WebRequest -UseBasicParsing -Uri 'https://www.python.org/ftp/python/3.12.10/python-3.12.10-amd64.exe' -OutFile (Join-Path $env:TEMP 'python-3.12.10-amd64.exe')"
+if not exist "%PYINST%" goto :installpy_fail
+echo     Installing Python 3.12...
+"%PYINST%" /quiet InstallAllUsers=0 PrependPath=1 Include_launcher=1 Include_test=0
+del "%PYINST%" >nul 2>nul
+goto :eof
+:installpy_fail
+echo     [ERROR] Download failed. Check the internet connection.
+goto :eof
 
 :trycmd
 if defined PY goto :eof

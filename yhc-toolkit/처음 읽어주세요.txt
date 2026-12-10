@@ -20,18 +20,26 @@
   B 글자추출        : Python + Claude Code + 유료 Claude 구독(Pro 이상)
   C 사진용량 줄이기 : Python 만 있으면 됨 (무료)
 
-  * 추가로 필요한 프로그램 구성요소는 처음 실행할 때 자동으로 설치됩니다.
-    (처음 한 번은 인터넷 연결이 필요합니다)
+  * 실행하기.bat 을 누르면 없는 것은 자동으로 설치합니다.
+      - Python (없으면 자동 설치)
+      - 각 프로그램에 필요한 구성요소
+      - B 는 Git, Claude Code 까지 자동 설치
+    처음 한 번은 인터넷 연결이 필요하고, 1~5분 정도 걸릴 수 있습니다.
+    Windows 가 "변경을 허용하시겠습니까?" 라고 물으면 "예" 를 눌러주세요.
+  * 단, B 의 Claude 로그인과 유료 구독은 자동으로 할 수 없습니다.
+    처음 실행할 때 로그인 화면이 나오면 직접 로그인해 주세요.
 
 
 --------------------------------------------------
- [공통] Python 설치 (한 번만)
+ [공통] Python 자동 설치가 안 될 때만
 --------------------------------------------------
 
+보통은 실행하기.bat 이 Python 을 자동으로 설치합니다.
+"Python could not be installed automatically" 가 나오면 직접 설치하세요:
 1. https://www.python.org/downloads/ 에서 Python 을 받아 설치합니다.
 2. 설치 첫 화면에서 "Add python.exe to PATH" 를 꼭 체크한 뒤 Install.
 
-이미 설치했는데 "No working Python was found" 가 나오면:
+이미 설치했는데도 Python 을 못 찾는다고 나오면:
   Windows 설정 > 앱 > 고급 앱 설정 > 앱 실행 별칭 에서
   "python.exe", "python3.exe" 를 끄고 다시 실행하세요.
   (Windows 에 들어 있는 가짜 python 바로가기가 진짜를 가리는 경우입니다)
@@ -62,10 +70,15 @@
 ==================================================
 
 [처음 한 번만]
-1. Claude Code 설치: 시작 메뉴에서 "PowerShell" 을 열고 아래를 붙여넣고 Enter
+실행하기.bat 을 누르면 Git 과 Claude Code 가 없을 때 자동으로 설치되고,
+이어서 로그인 화면이 이 창 안에 나옵니다.
+1. 안내에 따라 유료(Pro 이상) Claude 계정으로 로그인합니다.
+   (브라우저가 열릴 수 있습니다)
+2. 로그인이 끝나고 입력 칸이 보이면  /exit  입력 후 Enter.
+   → 글자추출이 자동으로 시작됩니다.
+
+자동 설치가 안 되면: 시작 메뉴에서 "PowerShell" 을 열고 아래를 붙여넣고 Enter
        irm https://claude.ai/install.ps1 | iex
-2. 명령 프롬프트(cmd)를 새로 열고  claude  입력 후 Enter
-   → 안내에 따라 유료(Pro 이상) Claude 계정으로 로그인합니다.
 
 [사용법]
 1. input_pdfs 폴더에 손글씨 편지 파일(PDF, JPG, PNG)을 넣습니다.
