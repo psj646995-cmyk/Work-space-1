@@ -229,6 +229,22 @@ echo.
 if errorlevel 1 echo [ERROR] The resizer stopped with an error. See the messages above.
 '''
 
+P_BODY = r'''echo [Step 2] Checking required packages ^(first run may take a few minutes^)...
+!PY! -m pip install --disable-pip-version-check -r requirements.txt
+if errorlevel 1 (
+    echo.
+    echo [ERROR] Could not install the required packages.
+    echo  See the pip messages above for the reason.
+    echo  Common cause: no internet connection.
+    goto :done
+)
+echo.
+echo [Step 3] Making the prayer letter...
+echo.
+!PY! -X utf8 make_letter.py
+if errorlevel 1 echo [ERROR] Some letters could not be made. See the messages above.
+'''
+
 out = {
  "christmas-letter": build("echo  [A] Christmas card maker\necho  Please keep this window open until it finishes.", A_BODY,
                            "echo  Finished or stopped. Check the output folder.\necho  Problems are listed in output\\mismatch_report.html"),
@@ -237,6 +253,8 @@ out = {
  "photo-resizer": build("echo  [C] Photo resizer: shrink photos over 5MB\necho  input  folder : put your photos here\necho  output folder : results appear here", C_BODY,
                            "echo  Done. Check the output folder.\necho  A full record is saved in log.txt"),
 }
+out["prayer-letter"] = build("echo  [B] Prayer letter designer\necho  Put your Word/HWP letter in the input folder.", P_BODY,
+                             "echo  Finished. Check the output folder.\necho  A full record is saved in log.txt")
 for d, data in out.items():
     (Path(d) / "실행하기.bat").write_bytes(data)
     print(d, len(data))

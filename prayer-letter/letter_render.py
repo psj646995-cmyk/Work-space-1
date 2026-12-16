@@ -1,0 +1,287 @@
+"""
+편지 내용(Letter) + 템플릿 -> HTML -> PDF / JPG
+
+PDF 는 컴퓨터에 있는 Microsoft Edge(또는 Chrome)를 화면 없이 실행해서 만듭니다.
+(Windows 10/11 에는 Edge 가 기본으로 깔려 있습니다)
+"""
+
+from __future__ import annotations
+
+import html
+import io
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+from PIL import Image, ImageOps
+
+from letter_reader import Letter, Photo
+from templates import BY_NO, DARK_MOTIFS, WHITE_LOGO_MASTS
+
+BASE_DIR = Path(__file__).resolve().parent
+ASSETS = BASE_DIR / "assets"
+MAX_PX = 1800
+
+
+def esc(s: str) -> str:
+    return html.escape(s or "", quote=True)
+
+
+# ---------------------------------------------------------------------------
+# 사진 정리
+# ---------------------------------------------------------------------------
+
+def save_photo(ph: Photo, dest: Path) -> str:
+    """사진을 회전 보정 + 크기 줄여 저장하고 가로/세로 구분(l/p/s)을 돌려줍니다."""
+    im = Image.open(io.BytesIO(ph.data))
+    im = ImageOps.exif_transpose(im)
+    if im.mode not in ("RGB", "L"):
+        bg = Image.new("RGB", im.size, (255, 255, 255))
+        im = im.convert("RGBA")
+        bg.paste(im, mask=im.split()[-1])
+        im = bg
+    im = im.convert("RGB")
+    im.thumbnail((MAX_PX, MAX_PX), Image.LANCZOS)
+    im.save(dest, "JPEG", quality=86, optimize=True, progressive=True)
+    r = im.width / im.height
+    return "l" if r > 1.15 else ("p" if r < 0.87 else "s")
+
+
+# ---------------------------------------------------------------------------
+# HTML 만들기
+# ---------------------------------------------------------------------------
+
+def _logo(white: bool) -> str:
+    return f'<img class="logo" src="assets/logo-{"white" if white else "color"}.svg" alt="기아대책">'
+
+
+def _kicker(letter: Letter) -> str:
+    bits = [b for b in (letter.country, letter.sender) if b]
+    return " · ".join(bits)
+
+
+def _date_label(letter: Letter) -> str:
+    return letter.subtitle or letter.date
+
+
+def build_mast(t: dict, letter: Letter, cover: tuple | None) -> str:
+    mast = t["mast"]
+    if mast == "hero" and not cover:
+        mast = "band"
+    k, title, date = esc(_kicker(letter)), esc(letter.title), esc(_date_label(letter))
+    cov_img = ""
+    if cover:
+        src, ar, cap = cover
+        cov_img = f'<figure class="cover"><img src="{src}" alt="">{f"<figcaption>{esc(cap)}</figcaption>" if cap else ""}</figure>'
+    if mast == "band":
+        meta = f'<div class="mb-meta"><span>{esc(letter.date) if letter.subtitle and letter.date else ""}</span>{f"<span class=pill>{date}</span>" if date else ""}</div>'
+        return (f'<header class="mast mast-band"><div class="mb-bar"><div class="mb-titles">'
+                f'{f"<div class=kicker>{k}</div>" if k else ""}<h1>{title}</h1></div>{_logo(True)}</div>'
+                f'{meta}{cov_img}</header>')
+    if mast == "hero":
+        return (f'<header class="mast mast-hero">{cov_img}<div class="shade"></div>{_logo(True)}'
+                f'{f"<div class=date>{date}</div>" if date else ""}'
+                f'<div class="hero-txt">{f"<div class=kicker>{k}</div>" if k else ""}<h1>{title}</h1></div></header>')
+    if mast == "center":
+        return (f'<header class="mast mast-center">{_logo(False)}{f"<div class=kicker>{k}</div>" if k else ""}'
+                f'<h1>{title}</h1>{f"<div class=orn>{date}</div>" if date else ""}{cov_img}</header>')
+    if mast == "split":
+        cls = "" if cover else " nocover"
+        return (f'<header class="mast mast-split{cls}">{cov_img}<div class="sp-txt">{_logo(False)}'
+                f'{f"<div class=kicker>{k}</div>" if k else ""}<h1>{title}</h1>'
+                f'{f"<div class=date>{date}</div>" if date else ""}</div></header>')
+    if mast == "news":
+        meta_bits = [b for b in (_date_label(letter), letter.country, letter.sender) if b]
+        meta = "".join(f"<span>{esc(b)}</span>" for b in meta_bits)
+        return (f'<header class="mast mast-news"><div class="nw-top"><span class="tag">PRAYER LETTER</span>{_logo(False)}</div>'
+                f'<h1>{title}</h1><div class="nw-meta">{meta}</div>{cov_img}</header>')
+    if mast == "air":
+        cls = "" if cover else " nocover"
+        stamp = ""
+        if cover:
+            stamp = f'<div class="stamp"><img src="{cover[0]}" alt="" style="width:100%;display:block;object-fit:cover"></div>'
+        return (f'<header class="mast mast-air{cls}"><div>{_logo(False)}'
+                f'{f"<div class=kicker>{k}</div>" if k else ""}<h1>{title}</h1>'
+                f'{f"<div class=post>✉ {date}</div>" if date else ""}</div>{stamp}</header>')
+    raise ValueError(mast)
+
+
+def _paras(ps: list[str], cls: str = "") -> str:
+    c = f' class="{cls}"' if cls else ""
+    return "".join(f"<p{c}>{esc(p)}</p>" for p in ps)
+
+
+def build_blocks(letter: Letter, photos: dict) -> str:
+    out = []
+    if letter.verse:
+        out.append(f'<div class="blk verse">{esc(letter.verse)}</div>')
+    if letter.greeting:
+        out.append(f'<div class="blk greet" data-split="1"><div class="flow">{_paras(letter.greeting)}</div></div>')
+    for i, sec in enumerate(letter.sections):
+        figs = photos.get(sec.number, [])
+        n = len(figs)
+        cls = ["blk", "sec", f"ph-{min(n, 6)}" if n else "nomedia"]
+        if i % 2 == 1:
+            cls.append("alt")
+        if n == 1 and figs[0][1] != "l":
+            cls.append("pv")
+        media = ""
+        if figs:
+            media = '<div class="sec-media" style="--n:%d">%s</div>' % (
+                min(n, 3),
+                "".join(
+                    f'<figure class="ar-{ar}"><img src="{src}" alt="">{f"<figcaption>{esc(cap)}</figcaption>" if cap else ""}</figure>'
+                    for src, ar, cap in figs
+                ),
+            )
+        head = ""
+        if sec.title:
+            head = f'<div class="sec-head"><span class="sec-num">{i + 1:02d}</span><h2 class="sec-title">{esc(sec.title)}</h2></div>'
+        out.append(f'<section class="{" ".join(cls)}" data-split="1">{head}{media}<div class="flow">{_paras(sec.paragraphs)}</div></section>')
+    if letter.prayers:
+        items = []
+        k = 0
+        for g in letter.prayers:
+            if g.title:
+                items.append(f'<div class="ghead">{esc(g.title)}</div>')
+            for it in g.items:
+                k += 1
+                items.append(f'<div class="pitem"><span class="pn">{k}</span><span class="pt">{esc(it)}</span></div>')
+        out.append('<div class="blk prayer" data-split="1"><div class="pr-head"><h2>함께 기도해 주세요</h2></div>'
+                   f'<div class="flow">{"".join(items)}</div></div>')
+    sign = ""
+    if letter.sender or letter.date:
+        who = letter.sender
+        if who and not re.search(r"(드림|올림)$", who):
+            who = (f"{letter.country}에서 " if letter.country and letter.country not in who else "") + who + " 드림"
+        date = f'<span class="d">{esc(letter.date)}</span>' if letter.date else ""
+        sign = f'<p class="sign">{date}{esc(who)}</p>'
+    if letter.closing or sign:
+        out.append(f'<div class="blk closing" data-split="1"><div class="flow">{_paras(letter.closing)}{sign}</div></div>')
+    if letter.contact:
+        lines = []
+        for ln in letter.contact:
+            m = re.match(r"^\s*([^:：]{1,14})\s*[:：]\s*(.+)$", ln)
+            lines.append(f"<div><b>{esc(m.group(1))}</b> : {esc(m.group(2))}</div>" if m else f"<div>{esc(ln)}</div>")
+        out.append(f'<div class="blk contact">{"".join(lines)}</div>')
+    return "\n".join(out)
+
+
+def build_html(letter: Letter, tno: int, work: Path) -> Path:
+    """work 폴더에 HTML 과 사진/글꼴을 만들고 HTML 경로를 돌려줍니다."""
+    t = BY_NO[tno]
+    work.mkdir(parents=True, exist_ok=True)
+    shutil.copytree(ASSETS, work / "assets", dirs_exist_ok=True)
+    pdir = work / "photos"
+    pdir.mkdir(exist_ok=True)
+
+    photos: dict[int, list] = {}
+    for sec in letter.sections:
+        for j, ph in enumerate(sec.photos, 1):
+            name = f"s{sec.number}_{j}.jpg"
+            if not (pdir / name).exists() or not hasattr(ph, "_ar"):
+                ph._ar = save_photo(ph, pdir / name)
+            photos.setdefault(sec.number, []).append((f"photos/{name}", ph._ar, ph.caption))
+    cover = None
+    if letter.cover:
+        if not hasattr(letter.cover, "_ar") or not (pdir / "cover.jpg").exists():
+            letter.cover._ar = save_photo(letter.cover, pdir / "cover.jpg")
+        cover = ("photos/cover.jpg", letter.cover._ar, letter.cover.caption)
+
+    dark = t["motif"] in DARK_MOTIFS
+    root_vars = "".join(f"{k}:{v};" for k, v in t["vars"].items())
+    foot = (f'<footer class="foot">{_logo(dark)}'
+            f'<span class="pno"></span></footer>')
+    runhead = f'<div class="runhead"><b>{esc(letter.title)}</b><span>{esc(_date_label(letter))}</span></div>'
+    doc = f"""<!doctype html>
+<html lang="ko"><head><meta charset="utf-8">
+<title>{esc(letter.title)} - 템플릿 {tno:02d} {esc(t['name'])}</title>
+<link rel="stylesheet" href="assets/base.css">
+<style>:root{{{root_vars}}}</style>
+</head>
+<body class="L-{t['layout']} M-{t['motif']}">
+<div id="src">
+{build_blocks(letter, photos)}
+</div>
+<template id="tpl-first"><div class="page"><div class="deco"></div>{build_mast(t, letter, cover)}<main class="body"></main>{foot}</div></template>
+<template id="tpl-page"><div class="page"><div class="deco"></div>{runhead}<main class="body"></main>{foot}</div></template>
+<div id="pages"></div>
+<script src="assets/paginate.js"></script>
+</body></html>
+"""
+    out = work / f"letter_{tno:02d}.html"
+    out.write_text(doc, encoding="utf-8")
+    return out
+
+
+# ---------------------------------------------------------------------------
+# HTML -> PDF (Edge / Chrome)
+# ---------------------------------------------------------------------------
+
+def find_browser() -> str | None:
+    cands = []
+    if os.name == "nt":
+        for base in (os.environ.get("ProgramFiles(x86)"), os.environ.get("ProgramFiles"), os.environ.get("LocalAppData")):
+            if base:
+                cands.append(Path(base) / "Microsoft/Edge/Application/msedge.exe")
+                cands.append(Path(base) / "Google/Chrome/Application/chrome.exe")
+    else:
+        for name in ("microsoft-edge", "google-chrome", "chromium", "chromium-browser"):
+            p = shutil.which(name)
+            if p:
+                cands.append(Path(p))
+        cands += sorted(Path("/opt/pw-browsers").glob("chromium-*/chrome-linux*/chrome"))
+        cands.append(Path("/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge"))
+        cands.append(Path("/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"))
+    for c in cands:
+        if c and c.exists():
+            return str(c)
+    return None
+
+
+def html_to_pdf(browser: str, html_path: Path, pdf_path: Path) -> None:
+    profile = tempfile.mkdtemp(prefix="prayer_letter_")
+    try:
+        cmd = [
+            browser, "--headless=new", "--disable-gpu", "--no-first-run", "--no-default-browser-check",
+            "--disable-extensions", "--disable-background-networking", "--disable-component-update", "--disable-sync", f"--user-data-dir={profile}", "--no-pdf-header-footer",
+            "--print-to-pdf-no-header", "--virtual-time-budget=30000",
+            "--run-all-compositor-stages-before-draw", "--allow-file-access-from-files",
+            f"--print-to-pdf={pdf_path}", html_path.resolve().as_uri(),
+        ]
+        if os.name != "nt" and hasattr(os, "geteuid") and os.geteuid() == 0:
+            cmd.insert(1, "--no-sandbox")
+        if pdf_path.exists():
+            pdf_path.unlink()
+        subprocess.run(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=180)
+        if not pdf_path.exists() or pdf_path.stat().st_size < 1000:
+            raise RuntimeError("브라우저가 PDF 를 만들지 못했습니다.")
+    finally:
+        shutil.rmtree(profile, ignore_errors=True)
+
+
+def pdf_to_jpgs(pdf_path: Path, out_dir: Path, stem: str, dpi: int = 150) -> list[Path]:
+    import pymupdf
+
+    out_dir.mkdir(parents=True, exist_ok=True)
+    doc = pymupdf.open(str(pdf_path))
+    paths = []
+    for i, page in enumerate(doc, 1):
+        pix = page.get_pixmap(dpi=dpi)
+        p = out_dir / f"{stem}_{i}쪽.jpg"
+        im = Image.frombytes("RGB", (pix.width, pix.height), pix.samples)
+        im.save(p, "JPEG", quality=90, optimize=True)
+        paths.append(p)
+    doc.close()
+    return paths
+
+
+def pdf_page_count(pdf_path: Path) -> int:
+    import pymupdf
+
+    with pymupdf.open(str(pdf_path)) as d:
+        return d.page_count

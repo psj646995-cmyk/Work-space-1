@@ -1,0 +1,7 @@
+input/*
+!input/.gitkeep
+output/*
+!output/.gitkeep
+dev/_work/
+log.txt
+__pycache__/
