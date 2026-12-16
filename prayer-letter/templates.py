@@ -1,97 +1,85 @@
 """
 기도편지 템플릿 20종.
 
-각 템플릿 = 배치(layout) + 첫 쪽 머리(mast) + 장식(motif) + 색/글꼴(vars)
-  배치:  card(카드형) zigzag(지그재그) news2col(신문 2단) magazine(매거진)
-         grid(포토 그리드) timeline(타임라인)
-  머리:  band(색 띠) hero(큰 사진) center(가운데) split(폴라로이드) news(신문) air(에어메일)
+각 템플릿 = 배치(layout) + 첫 쪽 머리(mast) + 장식(motif) + 기도제목 모양(pray)
+          + 말씀 모양(verse) + 기본정보 위치(info) + 색/글꼴(vars)
+
+  layout : side(사진 옆 글) news2col(신문 2단) magazine(넓은 사진) grid(포토) timeline(타임라인)
+  mast   : classic band hero center split news air
+  motif  : plain topbar tint paper frame airmail
+  pray   : rule(굵은 선) panel(연한 면) dark(진한 면)
+  verse  : side(왼쪽 선) center(가운데)
+  info   : first(첫 쪽 제목 아래) last(마지막 쪽 끝)
+  zig    : 사진 좌우 번갈아      cards : 소식을 연한 면 위에
 """
 
 SANS = '"Pretendard", "Malgun Gothic", sans-serif'
 MYEONGJO = '"NanumMyeongjo", "Batang", serif'
 BATANG = '"GowunBatang", "Batang", serif'
 DODUM = '"GowunDodum", "Pretendard", "Malgun Gothic", sans-serif'
-HAND = '"NanumPenScript", "Pretendard", sans-serif'
-BLACK = '"BlackHanSans", "Pretendard", sans-serif'
+
+
+def T(no, name, layout, mast, motif="plain", pray="rule", verse="side", info="last", zig=False, cards=False, **v):
+    return dict(no=no, name=name, layout=layout, mast=mast, motif=motif, pray=pray, verse=verse,
+                info=info, zig=zig, cards=cards,
+                vars={"--" + k.replace("_", "-"): val for k, val in v.items()})
+
+
+GREEN = dict(c_accent="#00693e", c_accent2="#22ac39")
 
 TEMPLATES = [
-    dict(no=1, name="기아대책 그린", layout="card", mast="band", motif="leaf", vars={
-        "--c-main": "#00693e", "--c-sub": "#22ac39", "--c-accent": "#f2c94c", "--c-card": "#f1f7f2",
-        "--c-line": "#d5e6da", "--c-pray-bg": "#00693e"}),
-    dict(no=2, name="에어메일 편지", layout="zigzag", mast="air", motif="airmail", vars={
-        "--c-main": "#2f5fa8", "--c-sub": "#d6453d", "--c-accent": "#f6d36b", "--c-card": "#f4f6fb",
-        "--c-line": "#cdd6e8", "--c-pray-bg": "#fdf6e3", "--c-pray-text": "#2b2b2b", "--c-pray-num": "#d6453d",
-        "--c-pray-num-text": "#fff", "--f-body": BATANG, "--f-title": BATANG, "--title-w": "700"}),
-    dict(no=3, name="청록 뉴스레터", layout="news2col", mast="band", motif="plain", vars={
-        "--c-main": "#16808f", "--c-sub": "#16808f", "--c-accent": "#f5c542", "--c-card": "#eef6f7",
-        "--c-line": "#cfe3e6", "--c-pray-bg": "#f5d64e", "--c-pray-text": "#2a2a2a", "--c-pray-num": "#16808f",
-        "--c-pray-num-text": "#fff", "--c-mast-bg": "#16808f"}),
-    dict(no=4, name="밤하늘 네이비", layout="magazine", mast="hero", motif="dark", vars={
-        "--c-main": "#f5c542", "--c-sub": "#f5c542", "--c-accent": "#f5c542",
-        "--c-pray-bg": "#f5c542", "--c-pray-text": "#13284a", "--c-pray-num": "#13284a", "--c-pray-num-text": "#f5c542"}),
-    dict(no=5, name="라벤더 손편지", layout="news2col", mast="center", motif="inset", vars={
-        "--c-main": "#5a4bb7", "--c-sub": "#8b7fe0", "--c-accent": "#ffd56b", "--c-deco": "#e6e1fb",
-        "--c-card": "#f4f2fd", "--c-line": "#dcd6f7", "--c-pray-bg": "#f1eefe", "--c-pray-text": "#2b2b2b",
-        "--c-pray-num": "#8b7fe0", "--c-pray-num-text": "#fff", "--f-body": DODUM, "--f-title": DODUM}),
-    dict(no=6, name="크래프트 종이", layout="zigzag", mast="split", motif="paper", vars={
-        "--c-bg": "#f7f0e3", "--c-main": "#7a4b23", "--c-sub": "#b07a3f", "--c-accent": "#e8c57a",
-        "--c-card": "#efe4cf", "--c-line": "#dccaa8", "--c-text": "#3b2f25", "--c-muted": "#8c7a66",
-        "--c-pray-bg": "#7a4b23", "--c-verse-bg": "#efe4cf", "--f-body": MYEONGJO, "--f-title": MYEONGJO, "--title-w": "800"}),
-    dict(no=7, name="미니멀 화이트", layout="magazine", mast="center", motif="plain", vars={
-        "--c-main": "#1f1f1f", "--c-sub": "#00693e", "--c-accent": "#22ac39", "--c-card": "#f5f5f5",
-        "--c-line": "#e2e2e2", "--c-pray-bg": "#f5f5f5", "--c-pray-text": "#1f1f1f", "--c-pray-num": "#1f1f1f",
-        "--c-pray-num-text": "#fff"}),
-    dict(no=8, name="선셋 오렌지", layout="card", mast="hero", motif="corner", vars={
-        "--c-main": "#c8551b", "--c-sub": "#f08a3c", "--c-accent": "#ffd166", "--c-card": "#fff3ea",
-        "--c-line": "#f6d9c4", "--c-pray-bg": "#c8551b"}),
-    dict(no=9, name="하늘 파랑", layout="grid", mast="band", motif="wave", vars={
-        "--c-main": "#1f6fb2", "--c-sub": "#3aa0e8", "--c-accent": "#ffd75e", "--c-deco": "#e4f2fc",
-        "--c-card": "#eef6fd", "--c-line": "#cfe3f4", "--c-pray-bg": "#1f6fb2", "--c-mast-bg": "#1f6fb2"}),
-    dict(no=10, name="올리브 내추럴", layout="zigzag", mast="center", motif="frame", vars={
-        "--c-main": "#55652b", "--c-sub": "#8a9a4b", "--c-accent": "#e3c770", "--c-card": "#f3f4ea",
-        "--c-line": "#dde0c8", "--c-pray-bg": "#f3f4ea", "--c-pray-text": "#2e3318", "--c-pray-num": "#55652b",
-        "--c-pray-num-text": "#fff", "--f-body": BATANG, "--f-title": BATANG}),
-    dict(no=11, name="버건디 클래식", layout="news2col", mast="center", motif="frame", vars={
-        "--c-main": "#7d1f2e", "--c-sub": "#b08a3e", "--c-accent": "#d7b56d", "--c-card": "#faf5ef",
-        "--c-line": "#e8d9c6", "--c-pray-bg": "#7d1f2e", "--c-pray-num": "#d7b56d",
-        "--f-body": MYEONGJO, "--f-title": MYEONGJO, "--title-w": "800"}),
-    dict(no=12, name="민트 프레시", layout="card", mast="band", motif="bloom", vars={
-        "--c-main": "#0f8a72", "--c-sub": "#2cc5a3", "--c-accent": "#ffe28a", "--c-deco": "#d9f6ee",
-        "--c-deco2": "#fff3c4", "--c-card": "#ecfaf6", "--c-line": "#c9eee4", "--c-pray-bg": "#0f8a72",
-        "--c-mast-bg": "#0f8a72", "--r-card": "5mm", "--r-img": "3mm", "--f-body": DODUM}),
-    dict(no=13, name="포토 갤러리", layout="grid", mast="hero", motif="plain", vars={
-        "--c-main": "#262b33", "--c-sub": "#00693e", "--c-accent": "#22ac39", "--c-card": "#f3f4f6",
-        "--c-line": "#e1e3e8", "--c-pray-bg": "#262b33", "--c-pray-num": "#22ac39", "--c-pray-num-text": "#fff"}),
-    dict(no=14, name="옐로 포인트", layout="card", mast="split", motif="plain", vars={
-        "--c-main": "#2d3142", "--c-sub": "#e0a800", "--c-accent": "#ffd23f", "--c-card": "#fff8dc",
-        "--c-line": "#f1e3a6", "--c-pray-bg": "#ffd23f", "--c-pray-text": "#2d3142", "--c-pray-num": "#2d3142",
-        "--c-pray-num-text": "#ffd23f"}),
-    dict(no=15, name="크리스마스 레드", layout="zigzag", mast="center", motif="snow", vars={
-        "--c-main": "#b0122c", "--c-sub": "#1f7a3f", "--c-accent": "#f2c94c", "--c-deco": "#b0122c",
-        "--c-card": "#fbf1f2", "--c-line": "#f0d4d8", "--c-pray-bg": "#1f7a3f", "--f-title": BATANG}),
-    dict(no=16, name="봄 꽃 핑크", layout="card", mast="split", motif="bloom", vars={
-        "--c-main": "#c2456b", "--c-sub": "#ef8fab", "--c-accent": "#ffe08a", "--c-deco": "#ffe1ea",
-        "--c-deco2": "#fff3c9", "--c-card": "#fff2f6", "--c-line": "#f7d3de", "--c-pray-bg": "#c2456b",
-        "--r-card": "5mm", "--r-img": "3mm", "--f-body": DODUM, "--f-title": DODUM}),
-    dict(no=17, name="헤드라인 신문", layout="news2col", mast="news", motif="plain", vars={
-        "--c-main": "#111111", "--c-sub": "#c8102e", "--c-accent": "#c8102e", "--c-card": "#f2f2f2",
-        "--c-line": "#cfcfcf", "--c-pray-bg": "#f2f2f2", "--c-pray-text": "#111", "--c-pray-num": "#c8102e",
-        "--c-pray-num-text": "#fff", "--f-body": MYEONGJO, "--f-title": BLACK, "--title-w": "400"}),
-    dict(no=18, name="사역 타임라인", layout="timeline", mast="band", motif="leaf", vars={
-        "--c-main": "#00693e", "--c-sub": "#22ac39", "--c-accent": "#f2c94c", "--c-card": "#f1f7f2",
-        "--c-line": "#cfe2d5", "--c-pray-bg": "#f1f7f2", "--c-pray-text": "#1f3b2b", "--c-pray-num": "#00693e",
-        "--c-pray-num-text": "#fff"}),
-    dict(no=19, name="수채화 블루", layout="magazine", mast="split", motif="wave", vars={
-        "--c-main": "#2c4f8c", "--c-sub": "#5c8fd6", "--c-accent": "#f7d488", "--c-deco": "#e6effb",
-        "--c-card": "#f1f5fc", "--c-line": "#d6e2f5", "--c-pray-bg": "#2c4f8c", "--f-title": BATANG}),
-    dict(no=20, name="감사 카드", layout="timeline", mast="air", motif="frame", vars={
-        "--c-main": "#8a6d2f", "--c-sub": "#b8964a", "--c-accent": "#e9d39a", "--c-card": "#fbf7ec",
-        "--c-line": "#eadfbf", "--c-pray-bg": "#fbf7ec", "--c-pray-text": "#3a2f18", "--c-pray-num": "#8a6d2f",
-        "--c-pray-num-text": "#fff", "--f-body": BATANG, "--f-title": MYEONGJO, "--title-w": "800"}),
+    T(1, "기아대책 클래식", "side", "classic", "topbar", "panel", "side", "first", zig=True,
+      **GREEN, c_tint="#f1f5f2", c_pray="#f1f5f2"),
+    T(2, "에어메일 편지", "side", "air", "airmail", "rule", "center", "last", zig=True,
+      c_accent="#2e5597", c_accent2="#c94a43", c_ink="#1d2940", f_head=MYEONGJO, f_title=MYEONGJO, title_w="800",
+      c_line="#dde2ea"),
+    T(3, "그린 밴드", "side", "band", "plain", "panel", "side", "last",
+      **GREEN, c_band="#00693e", c_tint="#f1f5f2", c_pray="#eef4f0"),
+    T(4, "미니멀 모노", "magazine", "center", "plain", "rule", "center", "last",
+      c_accent="#1e1e1e", c_accent2="#22ac39", c_ink="#151515", c_text="#3b3b3b", c_line="#e4e4e4"),
+    T(5, "뉴스레터 2단", "news2col", "classic", "plain", "panel", "side", "first",
+      c_accent="#16707d", c_accent2="#4fb3bf", c_ink="#1b2b30", c_line="#dbe5e7", c_pray="#eef5f6"),
+    T(6, "크래프트 종이", "side", "split", "paper", "rule", "side", "last", zig=True,
+      c_bg="#f8f3ea", c_accent="#8a5a2b", c_accent2="#c9a46a", c_ink="#3a2a1c", c_text="#4a3d31",
+      c_muted="#9b8a76", c_line="#e2d6c2", c_tint="#f1e8d9", f_head=MYEONGJO, f_title=MYEONGJO, title_w="800"),
+    T(7, "포토 에세이", "magazine", "hero", "plain", "dark", "center", "last",
+      c_accent="#00693e", c_accent2="#7fd18f", c_ink="#1c2420", f_head=MYEONGJO, f_title=MYEONGJO, title_w="800"),
+    T(8, "네이비 리포트", "side", "band", "plain", "dark", "side", "first",
+      c_accent="#22406e", c_accent2="#e0b35a", c_ink="#16233a", c_band="#16233a", c_line="#dde2ea", c_tint="#f2f4f8"),
+    T(9, "스카이 그리드", "grid", "classic", "topbar", "panel", "side", "last", zig=True,
+      c_accent="#2a6fb0", c_accent2="#7fb6e6", c_ink="#16283a", c_line="#dbe4ee", c_pray="#eef4fa"),
+    T(10, "올리브 저널", "side", "center", "frame", "rule", "center", "last",
+      c_accent="#5b6b2e", c_accent2="#a9b46a", c_ink="#2b3118", c_line="#e1e3d2",
+      f_head=BATANG, f_title=BATANG, f_body=BATANG, title_w="700"),
+    T(11, "버건디 클래식", "news2col", "center", "frame", "rule", "center", "last",
+      c_accent="#7d1f2e", c_accent2="#c9a25a", c_ink="#2e1418", c_line="#eadcd0",
+      f_head=MYEONGJO, f_title=MYEONGJO, f_body=MYEONGJO, title_w="800"),
+    T(12, "세이지 카드", "side", "split", "tint", "panel", "side", "first", cards=True,
+      c_accent="#3f7f6a", c_accent2="#86c2ac", c_ink="#1f332c", c_tint="#eef4f1", c_pray="#e3eee9", c_line="#d6e4de"),
+    T(13, "포토 갤러리", "grid", "hero", "plain", "dark", "side", "last",
+      c_accent="#262b33", c_accent2="#22ac39", c_ink="#1d2128", c_line="#e1e3e8"),
+    T(14, "차콜 & 머스터드", "side", "split", "plain", "dark", "side", "last", zig=True,
+      c_accent="#b8860b", c_accent2="#f0c04a", c_ink="#26282e", c_line="#e5e2d8"),
+    T(15, "성탄 카드", "side", "center", "frame", "panel", "center", "last", zig=True,
+      c_accent="#9e1b2f", c_accent2="#1f6b3f", c_ink="#2a1518", c_line="#ecdcdc", c_pray="#f7efef",
+      f_head=MYEONGJO, f_title=MYEONGJO, title_w="800"),
+    T(16, "로즈 에세이", "magazine", "split", "tint", "panel", "center", "first",
+      c_accent="#a8456a", c_accent2="#e39ab3", c_ink="#2f1a22", c_tint="#faf1f4", c_pray="#f8eaef", c_line="#efdbe2",
+      f_head=BATANG, f_title=BATANG, title_w="700"),
+    T(17, "헤드라인 신문", "news2col", "news", "plain", "rule", "side", "last",
+      c_accent="#b3122b", c_accent2="#b3122b", c_ink="#111111", c_line="#d4d4d4",
+      f_body=MYEONGJO, f_title=MYEONGJO, title_w="800"),
+    T(18, "사역 타임라인", "timeline", "band", "plain", "panel", "side", "first",
+      **GREEN, c_band="#0d4f33", c_pray="#f1f5f2", c_line="#d9e4dd"),
+    T(19, "블루 매거진", "magazine", "classic", "plain", "panel", "side", "first",
+      c_accent="#2c4f8c", c_accent2="#7ea4dc", c_ink="#172640", c_line="#dce3ee", c_pray="#eff3f9",
+      f_head=MYEONGJO, title_w="700"),
+    T(20, "감사 편지", "timeline", "air", "paper", "rule", "center", "last",
+      c_bg="#fcfaf4", c_accent="#8a6d2f", c_accent2="#c8a965", c_ink="#2f2614", c_line="#e9dfc6",
+      f_head=MYEONGJO, f_title=MYEONGJO, f_body=BATANG, title_w="800"),
 ]
 
 BY_NO = {t["no"]: t for t in TEMPLATES}
 
-# 머리 장식에 흰 로고를 쓰는 경우
-WHITE_LOGO_MASTS = {"band", "hero"}
-DARK_MOTIFS = {"dark"}
+# 첫 쪽 머리 위에 흰 로고를 쓰는 경우
+WHITE_LOGO_MASTS = {"band"}

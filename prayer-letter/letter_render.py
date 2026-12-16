@@ -20,7 +20,7 @@ from pathlib import Path
 from PIL import Image, ImageOps
 
 from letter_reader import Letter, Photo
-from templates import BY_NO, DARK_MOTIFS, WHITE_LOGO_MASTS
+from templates import BY_NO
 
 BASE_DIR = Path(__file__).resolve().parent
 ASSETS = BASE_DIR / "assets"
@@ -55,58 +55,95 @@ def save_photo(ph: Photo, dest: Path) -> str:
 # HTML 만들기
 # ---------------------------------------------------------------------------
 
-def _logo(white: bool) -> str:
+def _logo(white: bool = False) -> str:
     return f'<img class="logo" src="assets/logo-{"white" if white else "color"}.svg" alt="기아대책">'
 
 
-def _kicker(letter: Letter) -> str:
+def _sub(letter: Letter) -> str:
     bits = [b for b in (letter.country, letter.sender) if b]
     return " · ".join(bits)
 
 
-def _date_label(letter: Letter) -> str:
+def _issue(letter: Letter) -> str:
     return letter.subtitle or letter.date
+
+
+def info_pairs(letter: Letter, with_sender: bool) -> list[tuple[str, str]]:
+    """기본정보(연락처·계좌 등)를 (이름, 내용) 목록으로"""
+    pairs = []
+    if with_sender:
+        if letter.sender:
+            pairs.append(("선교사", letter.sender))
+        if letter.country:
+            pairs.append(("사역지", letter.country))
+    for ln in letter.contact:
+        m = re.match(r"^\s*([^:：]{1,14}?)\s*[:：]\s*(.+)$", ln)
+        if m:
+            pairs.append((m.group(1).strip(), m.group(2).strip()))
+        elif ln.strip():
+            pairs.append(("", ln.strip()))
+    return pairs
+
+
+def _dl(pairs) -> str:
+    return "<dl>" + "".join(f"<dt>{esc(k)}</dt><dd>{esc(v)}</dd>" for k, v in pairs) + "</dl>"
+
+
+def info_strip(letter: Letter) -> str:
+    pairs = info_pairs(letter, with_sender=False)
+    if not pairs:
+        return ""
+    return f'<div class="info info-strip">{_dl(pairs)}</div>'
+
+
+def info_box(letter: Letter) -> str:
+    pairs = info_pairs(letter, with_sender=True)
+    if not letter.contact:
+        return ""
+    return (f'<div class="blk info info-box"><div><span class="eyebrow">보내는 곳 · 후원 안내</span>{_dl(pairs)}</div>'
+            f'{_logo()}</div>')
 
 
 def build_mast(t: dict, letter: Letter, cover: tuple | None) -> str:
     mast = t["mast"]
     if mast == "hero" and not cover:
-        mast = "band"
-    k, title, date = esc(_kicker(letter)), esc(letter.title), esc(_date_label(letter))
-    cov_img = ""
+        mast = "classic"
+    title, issue, sub = esc(letter.title), esc(_issue(letter)), esc(_sub(letter))
+    strip = info_strip(letter) if t["info"] == "first" else ""
+    iss = f'<div class="issue">{issue}</div>' if issue else ""
+    subd = f'<div class="sub">{sub}</div>' if sub else ""
+    cov = ""
     if cover:
         src, ar, cap = cover
-        cov_img = f'<figure class="cover"><img src="{src}" alt="">{f"<figcaption>{esc(cap)}</figcaption>" if cap else ""}</figure>'
+        cov = f'<figure class="cover"><img src="{src}" alt="">{f"<figcaption>{esc(cap)}</figcaption>" if cap else ""}</figure>'
+    if mast == "classic":
+        return (f'<header class="mast mast-classic"><div class="mc-top">{_logo()}{iss}</div>'
+                f'<h1>{title}</h1>{subd}{strip}{cov}</header>')
     if mast == "band":
-        meta = f'<div class="mb-meta"><span>{esc(letter.date) if letter.subtitle and letter.date else ""}</span>{f"<span class=pill>{date}</span>" if date else ""}</div>'
-        return (f'<header class="mast mast-band"><div class="mb-bar"><div class="mb-titles">'
-                f'{f"<div class=kicker>{k}</div>" if k else ""}<h1>{title}</h1></div>{_logo(True)}</div>'
-                f'{meta}{cov_img}</header>')
+        mbsub = f'<div class="mb-sub sub">{sub}</div>' if sub else ""
+        return (f'<header class="mast mast-band"><div class="mb-bar"><div>{iss}<h1>{title}</h1></div>{_logo(True)}</div>'
+                f'{mbsub}{strip}{cov}</header>')
     if mast == "hero":
-        return (f'<header class="mast mast-hero">{cov_img}<div class="shade"></div>{_logo(True)}'
-                f'{f"<div class=date>{date}</div>" if date else ""}'
-                f'<div class="hero-txt">{f"<div class=kicker>{k}</div>" if k else ""}<h1>{title}</h1></div></header>')
+        return (f'<header class="mast mast-hero">{cov}<div class="mh-row"><div>{iss}<h1>{title}</h1>{subd}</div>{_logo()}</div>'
+                f'{strip}</header>')
     if mast == "center":
-        return (f'<header class="mast mast-center">{_logo(False)}{f"<div class=kicker>{k}</div>" if k else ""}'
-                f'<h1>{title}</h1>{f"<div class=orn>{date}</div>" if date else ""}{cov_img}</header>')
+        return (f'<header class="mast mast-center">{_logo()}{iss}<h1>{title}</h1>{subd}<div class="rule"></div>'
+                f'{strip}{cov}</header>')
     if mast == "split":
         cls = "" if cover else " nocover"
-        return (f'<header class="mast mast-split{cls}">{cov_img}<div class="sp-txt">{_logo(False)}'
-                f'{f"<div class=kicker>{k}</div>" if k else ""}<h1>{title}</h1>'
-                f'{f"<div class=date>{date}</div>" if date else ""}</div></header>')
+        return (f'<header class="mast mast-split{cls}"><div class="sp-grid"><div class="sp-txt">{_logo()}'
+                f'<div>{iss}<h1>{title}</h1></div>'
+                f'<div class="sp-bottom sub">{sub or "&nbsp;"}</div></div>{cov}</div>{strip}</header>')
     if mast == "news":
-        meta_bits = [b for b in (_date_label(letter), letter.country, letter.sender) if b]
+        meta_bits = [b for b in (_issue(letter), letter.country, letter.sender) if b]
         meta = "".join(f"<span>{esc(b)}</span>" for b in meta_bits)
-        return (f'<header class="mast mast-news"><div class="nw-top"><span class="tag">PRAYER LETTER</span>{_logo(False)}</div>'
-                f'<h1>{title}</h1><div class="nw-meta">{meta}</div>{cov_img}</header>')
+        return (f'<header class="mast mast-news"><div class="nw-top"><span class="issue">PRAYER LETTER</span>{_logo()}</div>'
+                f'<h1>{title}</h1><div class="nw-meta">{meta}</div>{strip}{cov}</header>')
     if mast == "air":
         cls = "" if cover else " nocover"
-        stamp = ""
-        if cover:
-            stamp = f'<div class="stamp"><img src="{cover[0]}" alt="" style="width:100%;display:block;object-fit:cover"></div>'
-        return (f'<header class="mast mast-air{cls}"><div>{_logo(False)}'
-                f'{f"<div class=kicker>{k}</div>" if k else ""}<h1>{title}</h1>'
-                f'{f"<div class=post>✉ {date}</div>" if date else ""}</div>{stamp}</header>')
+        stamp = f'<div class="stamp"><img src="{cover[0]}" alt=""></div>' if cover else ""
+        return (f'<header class="mast mast-air{cls}"><div class="air-grid"><div>{_logo()}{iss}<h1>{title}</h1>{subd}</div>'
+                f'{stamp}</div>{strip}</header>')
     raise ValueError(mast)
 
 
@@ -115,7 +152,7 @@ def _paras(ps: list[str], cls: str = "") -> str:
     return "".join(f"<p{c}>{esc(p)}</p>" for p in ps)
 
 
-def build_blocks(letter: Letter, photos: dict) -> str:
+def build_blocks(letter: Letter, photos: dict, info_last: bool = True) -> str:
     out = []
     if letter.verse:
         out.append(f'<div class="blk verse">{esc(letter.verse)}</div>')
@@ -140,7 +177,7 @@ def build_blocks(letter: Letter, photos: dict) -> str:
             )
         head = ""
         if sec.title:
-            head = f'<div class="sec-head"><span class="sec-num">{i + 1:02d}</span><h2 class="sec-title">{esc(sec.title)}</h2></div>'
+            head = f'<div class="sec-head"><span class="sec-num">STORY {i + 1:02d}</span><h2 class="sec-title">{esc(sec.title)}</h2></div>'
         out.append(f'<section class="{" ".join(cls)}" data-split="1">{head}{media}<div class="flow">{_paras(sec.paragraphs)}</div></section>')
     if letter.prayers:
         items = []
@@ -151,7 +188,7 @@ def build_blocks(letter: Letter, photos: dict) -> str:
             for it in g.items:
                 k += 1
                 items.append(f'<div class="pitem"><span class="pn">{k}</span><span class="pt">{esc(it)}</span></div>')
-        out.append('<div class="blk prayer" data-split="1"><div class="pr-head"><h2>함께 기도해 주세요</h2></div>'
+        out.append('<div class="blk prayer" data-split="1"><div class="pr-head"><span class="eyebrow">Prayer</span><h2>함께 기도해 주세요</h2></div>'
                    f'<div class="flow">{"".join(items)}</div></div>')
     sign = ""
     if letter.sender or letter.date:
@@ -162,12 +199,10 @@ def build_blocks(letter: Letter, photos: dict) -> str:
         sign = f'<p class="sign">{date}{esc(who)}</p>'
     if letter.closing or sign:
         out.append(f'<div class="blk closing" data-split="1"><div class="flow">{_paras(letter.closing)}{sign}</div></div>')
-    if letter.contact:
-        lines = []
-        for ln in letter.contact:
-            m = re.match(r"^\s*([^:：]{1,14})\s*[:：]\s*(.+)$", ln)
-            lines.append(f"<div><b>{esc(m.group(1))}</b> : {esc(m.group(2))}</div>" if m else f"<div>{esc(ln)}</div>")
-        out.append(f'<div class="blk contact">{"".join(lines)}</div>')
+    if info_last:
+        box = info_box(letter)
+        if box:
+            out.append(box)
     return "\n".join(out)
 
 
@@ -192,23 +227,27 @@ def build_html(letter: Letter, tno: int, work: Path) -> Path:
             letter.cover._ar = save_photo(letter.cover, pdir / "cover.jpg")
         cover = ("photos/cover.jpg", letter.cover._ar, letter.cover.caption)
 
-    dark = t["motif"] in DARK_MOTIFS
     root_vars = "".join(f"{k}:{v};" for k, v in t["vars"].items())
-    foot = (f'<footer class="foot">{_logo(dark)}'
-            f'<span class="pno"></span></footer>')
-    runhead = f'<div class="runhead"><b>{esc(letter.title)}</b><span>{esc(_date_label(letter))}</span></div>'
+    cls = [f"L-{t['layout']}", f"M-{t['motif']}", f"P-{t['pray']}", f"V-{t['verse']}", f"I-{t['info']}", "dens-0"]
+    if t.get("zig"):
+        cls.append("Z")
+    if t.get("cards"):
+        cls.append("C")
+    fr = [b for b in (esc(letter.title), esc(_issue(letter))) if b]
+    fr_html = "".join(f'<span>{b}</span><i class="sep"></i>' for b in fr)
+    foot = f'<footer class="foot">{_logo()}<div class="fr">{fr_html}<span class="pno"></span></div></footer>'
     doc = f"""<!doctype html>
 <html lang="ko"><head><meta charset="utf-8">
 <title>{esc(letter.title)} - 템플릿 {tno:02d} {esc(t['name'])}</title>
 <link rel="stylesheet" href="assets/base.css">
 <style>:root{{{root_vars}}}</style>
 </head>
-<body class="L-{t['layout']} M-{t['motif']}">
+<body class="{' '.join(cls)}">
 <div id="src">
-{build_blocks(letter, photos)}
+{build_blocks(letter, photos, info_last=(t['info'] == 'last' or not info_strip(letter)))}
 </div>
 <template id="tpl-first"><div class="page"><div class="deco"></div>{build_mast(t, letter, cover)}<main class="body"></main>{foot}</div></template>
-<template id="tpl-page"><div class="page"><div class="deco"></div>{runhead}<main class="body"></main>{foot}</div></template>
+<template id="tpl-page"><div class="page"><div class="deco"></div><main class="body"></main>{foot}</div></template>
 <div id="pages"></div>
 <script src="assets/paginate.js"></script>
 </body></html>

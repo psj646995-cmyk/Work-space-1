@@ -230,11 +230,11 @@ if errorlevel 1 echo [ERROR] The resizer stopped with an error. See the messages
 '''
 
 P_BODY = r'''echo [Step 2] Checking required packages ^(first run may take a few minutes^)...
-!PY! -m pip install --disable-pip-version-check -r requirements.txt
+!PY! -X utf8 setup_packages.py
 if errorlevel 1 (
     echo.
     echo [ERROR] Could not install the required packages.
-    echo  See the pip messages above for the reason.
+    echo  See the messages above for the reason.
     echo  Common cause: no internet connection.
     goto :done
 )

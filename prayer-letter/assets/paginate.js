@@ -140,20 +140,48 @@
     }
   }
 
-  function run() {
-    pagesEl = document.getElementById("pages");
+  function layoutOnce(srcHTML) {
     var src = document.getElementById("src");
+    src.innerHTML = srcHTML;
+    pagesEl.innerHTML = "";
+    pageCount = 0;
     var blocks = Array.prototype.slice.call(src.children);
     newPage(true);
     blocks.forEach(function (b) { place(b, 0); });
-    var pages = pagesEl.querySelectorAll(".page");
-    pages.forEach(function (p, i) {
-      var n = p.querySelector(".pno");
-      if (n) n.textContent = (i + 1) + " / " + pages.length;
-    });
     // 마지막 쪽이 비어 있으면 제거
+    var pages = pagesEl.querySelectorAll(".page");
     var last = pages[pages.length - 1];
     if (last && last.querySelector(".body").children.length === 0 && pages.length > 1) last.remove();
+    return pagesEl.querySelectorAll(".page").length;
+  }
+
+  function setLevel(lv) {
+    for (var i = 0; i <= 5; i++) document.body.classList.remove("dens-" + i);
+    document.body.classList.add("dens-" + lv);
+  }
+
+  // 글 양에 맞춰 촘촘함 단계(0~5)를 고름: 쪽수가 가장 적게 나오는 단계 중 가장 여유로운 것
+  function run() {
+    pagesEl = document.getElementById("pages");
+    var srcHTML = document.getElementById("src").innerHTML;
+    var counts = [];
+    for (var lv = 0; lv <= 5; lv++) {
+      setLevel(lv);
+      counts.push(layoutOnce(srcHTML));
+    }
+    // 가장 적은 쪽수가 나오는 단계 중에서 글씨가 가장 큰 단계를 고름
+    var best = Math.min.apply(null, counts);
+    var chosen = counts.indexOf(best);
+    setLevel(chosen);
+    var n = layoutOnce(srcHTML);
+    var pages = pagesEl.querySelectorAll(".page");
+    pages.forEach(function (p, i) {
+      var el = p.querySelector(".pno");
+      if (el) el.textContent = (i + 1) + " / " + pages.length;
+    });
+    document.body.setAttribute("data-level", String(chosen));
+    document.body.setAttribute("data-counts", counts.join(","));
+    document.body.setAttribute("data-pages", String(n));
     document.body.setAttribute("data-ready", "1");
   }
 

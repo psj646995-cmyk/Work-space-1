@@ -12,7 +12,6 @@ from __future__ import annotations
 
 import os
 import re
-import shutil
 import sys
 import traceback
 from pathlib import Path
@@ -24,6 +23,8 @@ from letter_reader import Letter, Photo, read_letter  # noqa: E402
 from letter_render import build_html, find_browser, html_to_pdf, pdf_to_jpgs  # noqa: E402
 from templates import BY_NO, TEMPLATES  # noqa: E402
 
+INFO_FILE = BASE / "기본정보.txt"
+MAX_PAGES = 4
 INPUT = BASE / "input"
 OUTPUT = BASE / "output"
 DOC_EXTS = {".docx", ".hwpx", ".hwp"}
@@ -31,18 +32,114 @@ IMG_EXTS = {".jpg", ".jpeg", ".png", ".webp", ".bmp", ".heic", ".heif"}
 
 
 class Tee:
+    """화면과 log.txt 에 같이 씁니다. 진행 막대는 화면에만 보여 줍니다."""
+
     def __init__(self, stream, path):
         self.stream, self.file = stream, open(path, "w", encoding="utf-8")
+        self.bar = ""
+
+    def _clear(self):
+        if self.bar:
+            self.stream.write("\r" + " " * 78 + "\r")
 
     def write(self, s):
+        self._clear()
         self.stream.write(s)
-        self.stream.flush()
         self.file.write(s)
         self.file.flush()
+        if self.bar and (s.endswith("\n") or not s):
+            self.stream.write(self.bar)
+        self.stream.flush()
 
     def flush(self):
         self.stream.flush()
         self.file.flush()
+
+    def show_bar(self, text):
+        self._clear()
+        self.bar = text
+        self.stream.write(text)
+        self.stream.flush()
+
+    def end_bar(self):
+        if self.bar:
+            self._clear()
+            self.bar = ""
+            self.stream.flush()
+
+
+class Progress:
+    """편지 만드는 진행 상황을 ■■■□□□ 45% 막대로 보여 줍니다."""
+
+    def __init__(self, total):
+        self.total, self.done = max(total, 1), 0
+
+    def step(self, label="", n=1):
+        self.done = min(self.done + n, self.total)
+        self.draw(label)
+
+    def draw(self, label=""):
+        pct = int(self.done * 100 / self.total)
+        fill = pct // 5
+        text = f"  [{'■' * fill}{'□' * (20 - fill)}] {pct:3d}%  {label}"[:70]
+        out = sys.stdout
+        if isinstance(out, Tee):
+            out.show_bar(text)
+        else:
+            print(text)
+
+    def finish(self):
+        if isinstance(sys.stdout, Tee):
+            sys.stdout.end_bar()
+
+
+def load_basic_info(letter: Letter) -> None:
+    """기본정보.txt (이름 : 내용) 를 읽어 원고에 비어 있는 곳을 채웁니다. 원고 내용이 우선."""
+    if not INFO_FILE.exists():
+        return
+    raw = INFO_FILE.read_bytes()
+    for enc in ("utf-8-sig", "cp949", "utf-16"):
+        try:
+            text = raw.decode(enc)
+            break
+        except UnicodeDecodeError:
+            continue
+    else:
+        print("  [알림] 기본정보.txt 를 읽지 못했습니다. 메모장에서 'UTF-8' 로 저장해 주세요.")
+        return
+    have = set()
+    for ln in letter.contact:
+        m = re.match(r"^\s*([^:：]{1,14}?)\s*[:：]", ln)
+        if m:
+            have.add(re.sub(r"\s+", "", m.group(1)))
+    added = []
+    for ln in text.splitlines():
+        ln = ln.strip()
+        if not ln or ln.startswith(("#", "※", "//")):
+            continue
+        m = re.match(r"^([^:：]{1,20}?)\s*[:：]\s*(.*)$", ln)
+        if not m or not m.group(2).strip():
+            continue
+        key, val = m.group(1).strip(), m.group(2).strip()
+        k = re.sub(r"\s+", "", key)
+        if k in ("선교사이름", "선교사", "이름", "보내는사람", "보내는분"):
+            if not letter.sender:
+                letter.sender = val
+                added.append(key)
+        elif k in ("나라", "국가", "사역지", "선교지"):
+            if not letter.country:
+                letter.country = val
+                added.append(key)
+        elif k in ("편지제목", "제목"):
+            if not letter.title:
+                letter.title = val
+                added.append(key)
+        elif k not in have:
+            letter.contact.append(f"{key} : {val}")
+            have.add(k)
+            added.append(key)
+    if added:
+        print(f"  기본정보.txt 에서 가져옴: {', '.join(added)}")
 
 
 def safe_name(s: str) -> str:
@@ -96,14 +193,14 @@ def folder_photos(letter: Letter) -> None:
 def print_summary(letter: Letter) -> None:
     print(f"  제목      : {letter.title}")
     if letter.subtitle or letter.date:
-        print(f"  날짜/부제 : {letter.subtitle or ''} {letter.date or ''}".rstrip())
+        print(f"  호수/날짜 : {letter.subtitle or ''} {letter.date or ''}".rstrip())
     if letter.sender or letter.country:
         print("  보내는 분 : " + f"{letter.country} {letter.sender}".strip())
     print(f"  말씀      : {'있음' if letter.verse else '없음'}   인사말: {len(letter.greeting)}문단   대표 사진: {'있음' if letter.cover else '없음'}")
     for s in letter.sections:
         print(f"  {s.number}번 소식 : {s.title or '(제목 없음)'}  - 글 {len(s.paragraphs)}문단, 사진 {len(s.photos)}장")
     n_pray = sum(len(g.items) for g in letter.prayers)
-    print(f"  기도제목  : {n_pray}개   마무리: {len(letter.closing)}문단   연락처/후원: {len(letter.contact)}줄")
+    print(f"  기도제목  : {n_pray}개   마무리: {len(letter.closing)}문단   기본정보: {len(letter.contact)}줄")
     for w in letter.warnings:
         print(f"  [알림] {w}")
 
@@ -169,6 +266,7 @@ def process(doc: Path, browser: str | None) -> bool:
     print("=" * 60)
     letter = read_letter(doc)
     folder_photos(letter)
+    load_basic_info(letter)
     print_summary(letter)
     if not (letter.sections or letter.greeting):
         print("  [오류] 원고에서 내용을 찾지 못했습니다. '작성양식.docx' 를 참고해 주세요.")
@@ -185,26 +283,47 @@ def process(doc: Path, browser: str | None) -> bool:
         print("  [오류] PDF 를 만들 Microsoft Edge 또는 Chrome 을 찾지 못했습니다.")
         print("         대신 HTML 파일만 만듭니다. 더블클릭해서 열고 Ctrl+P -> 'PDF로 저장' 하세요.")
     results = []
+    prog = Progress(len(nos) * 3 + (1 if len(nos) > 1 else 0))
+    prog.draw("준비 중")
     for i, no in enumerate(nos, 1):
         t = BY_NO[no]
         label = f"{no:02d}_{t['name']}"
-        print(f"  [{i}/{len(nos)}] 템플릿 {label} 만드는 중...", end="", flush=True)
+        head = f"[{i}/{len(nos)}] {t['name']}"
         try:
+            prog.draw(f"{head} - 디자인")
             html = build_html(letter, no, work)
+            prog.step(f"{head} - PDF 만드는 중")
             if not browser:
-                print(f" HTML 완료 ({html.name})")
+                prog.step("", 2)
+                print(f"  [{i}/{len(nos)}] 템플릿 {label}: HTML 완료 ({html.name})")
                 continue
             pdf = out_dir / f"{name}_{label}.pdf"
             html_to_pdf(browser, html, pdf)
+            prog.step(f"{head} - 그림(JPG) 만드는 중")
             jpgs = pdf_to_jpgs(pdf, jpg_dir, f"{name}_{label}")
+            prog.step(f"{head} - 완료")
             results.append((no, jpgs))
-            print(f" 완료 ({len(jpgs)}쪽)")
+            n = len(jpgs)
+            note = ""
+            if n > MAX_PAGES:
+                note = f"  ※ 글이 많아 {MAX_PAGES}쪽을 넘었습니다. 글을 조금 줄이면 {MAX_PAGES}쪽 안에 들어가요."
+            print(f"  [{i}/{len(nos)}] 템플릿 {label}: 완료 ({n}쪽){note}")
         except Exception as e:
-            print(f" 실패\n    [오류] {type(e).__name__}: {e}")
+            done_units = i * 3 - prog.done
+            if done_units > 0:
+                prog.step("", done_units)
+            print(f"  [{i}/{len(nos)}] 템플릿 {label}: 실패\n    [오류] {type(e).__name__}: {e}")
     if len(results) > 1:
         ov = out_dir / f"{name}_한눈에비교.jpg"
+        prog.draw("비교 이미지 만드는 중")
         make_overview(results, ov)
+        prog.step("완료")
+        prog.finish()
         print(f"\n  여러 템플릿을 한 장에 모은 비교 이미지: {ov.name}")
+    prog.done = prog.total
+    prog.draw("완료")
+    prog.finish()
+    print(f"  [{'■' * 20}] 100%  완료")
     print(f"\n  결과 폴더: {out_dir}")
     return bool(results) or not browser
 
