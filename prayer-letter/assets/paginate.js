@@ -169,8 +169,11 @@
       setLevel(lv);
       counts.push(layoutOnce(srcHTML));
     }
-    // 가장 적은 쪽수가 나오는 단계 중에서 글씨가 가장 큰 단계를 고름
+    // 2쪽에 들어가면 2쪽으로 (가장 적은 쪽수 중 글씨가 가장 큰 단계)
+    // 3쪽 이상이면 사진·글씨를 너무 줄이지 않도록 단계 0~3 안에서 고름 (최대 4쪽까지)
     var best = Math.min.apply(null, counts);
+    var roomy = Math.min.apply(null, counts.slice(0, 4));
+    if (best > 2 && roomy <= 4) best = roomy;
     var chosen = counts.indexOf(best);
     setLevel(chosen);
     var n = layoutOnce(srcHTML);

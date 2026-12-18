@@ -59,12 +59,12 @@
 }
 
 /* ---------- 촘촘함 단계 ---------- */
-body { --fs: 9.4pt; --lh: 1.78; --gap: 7mm; --media-w: 66mm; --cover-h: 78mm; --mag-h: 66mm; --grid-h: 54mm; --para: 2.4mm; --title-fs: 12.8pt; --h1-k: 1; }
-body.dens-1 { --fs: 9.2pt; --lh: 1.74; --gap: 6mm; --media-w: 60mm; --cover-h: 66mm; --mag-h: 56mm; --grid-h: 46mm; }
-body.dens-2 { --fs: 9pt; --lh: 1.7; --gap: 5.2mm; --media-w: 54mm; --cover-h: 56mm; --mag-h: 48mm; --grid-h: 40mm; --para: 2mm; --title-fs: 12.2pt; --h1-k: .94; }
-body.dens-3 { --fs: 8.7pt; --lh: 1.66; --gap: 4.6mm; --media-w: 48mm; --cover-h: 48mm; --mag-h: 42mm; --grid-h: 36mm; --para: 1.8mm; --title-fs: 11.8pt; --h1-k: .9; }
-body.dens-4 { --fs: 8.4pt; --lh: 1.62; --gap: 4.2mm; --media-w: 44mm; --cover-h: 40mm; --mag-h: 36mm; --grid-h: 32mm; --para: 1.6mm; --title-fs: 11.4pt; --h1-k: .86; }
-body.dens-5 { --fs: 8.1pt; --lh: 1.58; --gap: 3.8mm; --media-w: 40mm; --cover-h: 34mm; --mag-h: 32mm; --grid-h: 28mm; --para: 1.4mm; --title-fs: 11pt; --h1-k: .82; }
+body { --fs: 9.4pt; --lh: 1.78; --gap: 7mm; --media-w: 70mm; --cover-h: 82mm; --mag-h: 66mm; --grid-h: 54mm; --para: 2.4mm; --title-fs: 12.8pt; --h1-k: 1; }
+body.dens-1 { --fs: 9.2pt; --lh: 1.74; --gap: 6mm; --media-w: 66mm; --cover-h: 74mm; --mag-h: 56mm; --grid-h: 46mm; }
+body.dens-2 { --fs: 9pt; --lh: 1.7; --gap: 5.2mm; --media-w: 62mm; --cover-h: 66mm; --mag-h: 48mm; --grid-h: 40mm; --para: 2mm; --title-fs: 12.2pt; --h1-k: .94; }
+body.dens-3 { --fs: 8.7pt; --lh: 1.66; --gap: 4.6mm; --media-w: 58mm; --cover-h: 58mm; --mag-h: 42mm; --grid-h: 36mm; --para: 1.8mm; --title-fs: 11.8pt; --h1-k: .9; }
+body.dens-4 { --fs: 8.4pt; --lh: 1.62; --gap: 4.2mm; --media-w: 52mm; --cover-h: 46mm; --mag-h: 36mm; --grid-h: 32mm; --para: 1.6mm; --title-fs: 11.4pt; --h1-k: .86; }
+body.dens-5 { --fs: 8.1pt; --lh: 1.58; --gap: 3.8mm; --media-w: 46mm; --cover-h: 36mm; --mag-h: 32mm; --grid-h: 28mm; --para: 1.4mm; --title-fs: 11pt; --h1-k: .82; }
 body.dens-4 .sec figcaption, body.dens-5 .sec figcaption { display: none; }
 
 @page { size: A4; margin: 0; }
@@ -304,11 +304,12 @@ body:is(.dens-2, .dens-3, .dens-4, .dens-5) .mast-hero .cover .frame { border-ra
 .mast-news .cover { margin-top: 4.5mm; }
 
 /* 에어메일 */
-.mast-air .air-grid { display: grid; grid-template-columns: 1fr 44mm; gap: 8mm; align-items: center; }
+.mast-air .air-grid { display: grid; grid-template-columns: 1fr auto; gap: 8mm; align-items: center; }
 .mast-air .logo { height: 7.6mm; margin-bottom: 6mm; }
 .mast-air h1 { font-size: calc(26pt * var(--h1-k)); margin: 2mm 0 2.4mm; }
 .mast-air .stamp { padding: 2mm; background: #fff; outline: .35mm dashed #c9c9c9; outline-offset: -1mm; box-shadow: 0 .6mm 2mm rgba(0,0,0,.14); transform: rotate(2deg); }
-.mast-air { --cap-h: 56mm; }
+.mast-air { --cap-h: calc(var(--cover-h) * .85); }
+.mast-air .stamp { width: min(92mm, calc(var(--cap-h) * var(--r, 1.33))); }
 .mast-air .stamp .frame { border-radius: 0; }
 .mast-air.nocover .air-grid { grid-template-columns: 1fr; }
 
