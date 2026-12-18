@@ -23,7 +23,6 @@ from letter_reader import Letter, Photo, read_letter  # noqa: E402
 from letter_render import build_html, find_browser, html_to_pdf, pdf_to_jpgs  # noqa: E402
 from templates import BY_NO, TEMPLATES  # noqa: E402
 
-INFO_FILE = BASE / "기본정보.txt"
 MAX_PAGES = 4
 INPUT = BASE / "input"
 OUTPUT = BASE / "output"
@@ -91,55 +90,6 @@ class Progress:
     def finish(self):
         if isinstance(sys.stdout, Tee):
             sys.stdout.end_bar()
-
-
-def load_basic_info(letter: Letter) -> None:
-    """기본정보.txt (이름 : 내용) 를 읽어 원고에 비어 있는 곳을 채웁니다. 원고 내용이 우선."""
-    if not INFO_FILE.exists():
-        return
-    raw = INFO_FILE.read_bytes()
-    for enc in ("utf-8-sig", "cp949", "utf-16"):
-        try:
-            text = raw.decode(enc)
-            break
-        except UnicodeDecodeError:
-            continue
-    else:
-        print("  [알림] 기본정보.txt 를 읽지 못했습니다. 메모장에서 'UTF-8' 로 저장해 주세요.")
-        return
-    have = set()
-    for ln in letter.contact:
-        m = re.match(r"^\s*([^:：]{1,14}?)\s*[:：]", ln)
-        if m:
-            have.add(re.sub(r"\s+", "", m.group(1)))
-    added = []
-    for ln in text.splitlines():
-        ln = ln.strip()
-        if not ln or ln.startswith(("#", "※", "//")):
-            continue
-        m = re.match(r"^([^:：]{1,20}?)\s*[:：]\s*(.*)$", ln)
-        if not m or not m.group(2).strip():
-            continue
-        key, val = m.group(1).strip(), m.group(2).strip()
-        k = re.sub(r"\s+", "", key)
-        if k in ("선교사이름", "선교사", "이름", "보내는사람", "보내는분"):
-            if not letter.sender:
-                letter.sender = val
-                added.append(key)
-        elif k in ("나라", "국가", "사역지", "선교지"):
-            if not letter.country:
-                letter.country = val
-                added.append(key)
-        elif k in ("편지제목", "제목"):
-            if not letter.title:
-                letter.title = val
-                added.append(key)
-        elif k not in have:
-            letter.contact.append(f"{key} : {val}")
-            have.add(k)
-            added.append(key)
-    if added:
-        print(f"  기본정보.txt 에서 가져옴: {', '.join(added)}")
 
 
 def safe_name(s: str) -> str:
@@ -266,7 +216,6 @@ def process(doc: Path, browser: str | None) -> bool:
     print("=" * 60)
     letter = read_letter(doc)
     folder_photos(letter)
-    load_basic_info(letter)
     print_summary(letter)
     if not (letter.sections or letter.greeting):
         print("  [오류] 원고에서 내용을 찾지 못했습니다. '작성양식.docx' 를 참고해 주세요.")
