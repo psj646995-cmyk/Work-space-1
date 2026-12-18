@@ -193,7 +193,7 @@ def folder_photos(letter: Letter) -> None:
 def print_summary(letter: Letter) -> None:
     print(f"  제목      : {letter.title}")
     if letter.subtitle or letter.date:
-        print(f"  호수/날짜 : {letter.subtitle or ''} {letter.date or ''}".rstrip())
+        print(f"  몇월/날짜 : {letter.subtitle or ''} {letter.date or ''}".rstrip())
     if letter.sender or letter.country:
         print("  보내는 분 : " + f"{letter.country} {letter.sender}".strip())
     print(f"  말씀      : {'있음' if letter.verse else '없음'}   인사말: {len(letter.greeting)}문단   대표 사진: {'있음' if letter.cover else '없음'}")

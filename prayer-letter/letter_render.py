@@ -20,6 +20,7 @@ from pathlib import Path
 from PIL import Image, ImageOps
 
 from letter_reader import Letter, Photo
+from stickers import deco as sticker_deco
 from templates import BY_NO
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -233,6 +234,13 @@ def build_html(letter: Letter, tno: int, work: Path) -> Path:
         cls.append("Z")
     if t.get("cards"):
         cls.append("C")
+    if t.get("tape"):
+        cls.append("W")
+    if t.get("polaroid"):
+        cls.append("Pol")
+    stk = t.get("stickers") or []
+    stk1 = f'<div class="stickers">{sticker_deco(stk, True)}</div>' if stk else ""
+    stk2 = f'<div class="stickers">{sticker_deco(stk, False)}</div>' if stk else ""
     fr = [b for b in (esc(letter.title), esc(_issue(letter))) if b]
     fr_html = "".join(f'<span>{b}</span><i class="sep"></i>' for b in fr)
     foot = f'<footer class="foot">{_logo()}<div class="fr">{fr_html}<span class="pno"></span></div></footer>'
@@ -246,8 +254,8 @@ def build_html(letter: Letter, tno: int, work: Path) -> Path:
 <div id="src">
 {build_blocks(letter, photos, info_last=(t['info'] == 'last' or not info_strip(letter)))}
 </div>
-<template id="tpl-first"><div class="page"><div class="deco"></div>{build_mast(t, letter, cover)}<main class="body"></main>{foot}</div></template>
-<template id="tpl-page"><div class="page"><div class="deco"></div><main class="body"></main>{foot}</div></template>
+<template id="tpl-first"><div class="page"><div class="deco"></div>{build_mast(t, letter, cover)}<main class="body"></main>{foot}{stk1}</div></template>
+<template id="tpl-page"><div class="page"><div class="deco"></div><main class="body"></main>{foot}{stk2}</div></template>
 <div id="pages"></div>
 <script src="assets/paginate.js"></script>
 </body></html>
