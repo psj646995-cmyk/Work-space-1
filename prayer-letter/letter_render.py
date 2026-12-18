@@ -36,6 +36,28 @@ def esc(s: str) -> str:
 # 사진 정리
 # ---------------------------------------------------------------------------
 
+# 휴대폰 사진의 표준 비율 (가로 4:3, 16:9, 3:2, 정사각형, 세로 3:4, 9:16, 2:3)
+STD_RATIOS = (4 / 3, 16 / 9, 3 / 2, 1.0, 3 / 4, 9 / 16, 2 / 3)
+SNAP_TOL = 0.08  # 8% 이내로 어긋난 사진만 표준 틀에 맞춤 (가장자리를 아주 조금만 다듬음)
+
+
+def _snap_ratio(im):
+    """비율이 표준 비율과 거의 같으면 가운데 기준으로 살짝 다듬어 정확한 표준 틀로 맞춥니다.
+    파노라마·캡처 화면처럼 특이한 비율은 그대로 둡니다 (잘리지 않음)."""
+    r = im.width / im.height
+    best = min(STD_RATIOS, key=lambda t: abs(r / t - 1))
+    off = abs(r / best - 1)
+    if off < 0.005 or off > SNAP_TOL:
+        return im
+    if r > best:  # 너무 넓음 → 좌우를 조금
+        w = round(im.height * best)
+        x = (im.width - w) // 2
+        return im.crop((x, 0, x + w, im.height))
+    h = round(im.width / best)
+    y = (im.height - h) // 2
+    return im.crop((0, y, im.width, y + h))
+
+
 def save_photo(ph: Photo, dest: Path) -> tuple[str, int, int]:
     """사진을 회전 보정 + 크기 줄여 저장하고 (가로/세로 구분 l/p/s, 폭, 높이)를 돌려줍니다."""
     im = Image.open(io.BytesIO(ph.data))
@@ -46,6 +68,7 @@ def save_photo(ph: Photo, dest: Path) -> tuple[str, int, int]:
         bg.paste(im, mask=im.split()[-1])
         im = bg
     im = im.convert("RGB")
+    im = _snap_ratio(im)
     im.thumbnail((MAX_PX, MAX_PX), Image.LANCZOS)
     im.save(dest, "JPEG", quality=86, optimize=True, progressive=True)
     r = im.width / im.height
@@ -57,10 +80,9 @@ def _img(src: str, w: int, h: int) -> str:
 
 
 def _cover_frame(cover) -> str:
-    """대표 사진: 사진 전체가 보이도록 틀 안에 넣고, 빈 곳은 같은 사진을 흐리게"""
+    """대표 사진: 틀이 사진 모양을 그대로 따라가므로 잘리지 않습니다."""
     src, ar, cap, w, h = cover
-    return (f'<div class="frame" style="--r:{w / h:.4f}"><i class="blur" style="background-image:url(\'{src}\')"></i>'
-            f'{_img(src, w, h)}</div>')
+    return f'<div class="frame">{_img(src, w, h)}</div>'
 
 
 # ---------------------------------------------------------------------------
@@ -118,7 +140,8 @@ def info_box(letter: Letter) -> str:
 
 def build_mast(t: dict, letter: Letter, cover: tuple | None) -> str:
     mast = t["mast"]
-    if mast == "hero" and not cover:
+    # 가로로 넓은 사진(약 16:10 이상)만 위쪽 가득 채우고, 아니면 기본 머리로 (자르지 않기 위해)
+    if mast == "hero" and (not cover or cover[3] / cover[4] < 1.6):
         mast = "classic"
     title, issue, sub = esc(letter.title), esc(_issue(letter)), esc(_sub(letter))
     strip = info_strip(letter) if t["info"] == "first" else ""
@@ -128,7 +151,7 @@ def build_mast(t: dict, letter: Letter, cover: tuple | None) -> str:
     cov = ""
     if cover:
         cap = cover[2]
-        cov = f'<figure class="cover">{_cover_frame(cover)}{f"<figcaption>{esc(cap)}</figcaption>" if cap else ""}</figure>'
+        cov = f'<figure class="cover" style="--r:{cover[3] / cover[4]:.4f}">{_cover_frame(cover)}{f"<figcaption>{esc(cap)}</figcaption>" if cap else ""}</figure>'
     if mast == "classic":
         return (f'<header class="mast mast-classic"><div class="mc-top">{_logo()}{iss}</div>'
                 f'{tag}<h1>{title}</h1>{subd}{strip}{cov}</header>')
@@ -154,7 +177,7 @@ def build_mast(t: dict, letter: Letter, cover: tuple | None) -> str:
                 f'{tag}<h1>{title}</h1><div class="nw-meta">{meta}</div>{strip}{cov}</header>')
     if mast == "air":
         cls = "" if cover else " nocover"
-        stamp = f'<div class="stamp">{_cover_frame(cover)}</div>' if cover else ""
+        stamp = f'<div class="stamp" style="--r:{cover[3] / cover[4]:.4f}">{_cover_frame(cover)}</div>' if cover else ""
         return (f'<header class="mast mast-air{cls}"><div class="air-grid"><div>{_logo()}{iss}{tag}<h1>{title}</h1>{subd}</div>'
                 f'{stamp}</div>{strip}</header>')
     raise ValueError(mast)

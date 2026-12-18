@@ -442,6 +442,8 @@ def build_from_labels(items: list[Item]) -> Letter:
     order: list[tuple] = []
     current = None
     for it in items:
+        if it[0] == "text" and it[1].strip().startswith(("※", "■")):
+            continue  # 안내문, 양식의 구역 제목
         if it[0] == "text":
             m = LABEL_RE.match(it[1])
             if m:
@@ -481,7 +483,9 @@ def build_from_labels(items: list[Item]) -> Letter:
     letter.verse = " ".join(_paragraphs(texts(("verse", 0))))
     letter.greeting = _paragraphs(texts(("greeting", 0)))
     letter.closing = _paragraphs(texts(("closing", 0)))
-    letter.contact = _paragraphs(texts(("contact", 0)))
+    # 양식에 미리 적힌 '파송교회 :' 처럼 내용이 비어 있는 줄은 버림
+    letter.contact = [ln for ln in _paragraphs(texts(("contact", 0)))
+                      if not re.match(r"^[^:：]{1,20}[:：]\s*$", ln)]
     cov = images(("cover", 0))
     if cov:
         letter.cover = cov[0]
