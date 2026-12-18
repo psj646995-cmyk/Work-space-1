@@ -36,8 +36,8 @@ def esc(s: str) -> str:
 # 사진 정리
 # ---------------------------------------------------------------------------
 
-def save_photo(ph: Photo, dest: Path) -> str:
-    """사진을 회전 보정 + 크기 줄여 저장하고 가로/세로 구분(l/p/s)을 돌려줍니다."""
+def save_photo(ph: Photo, dest: Path) -> tuple[str, int, int]:
+    """사진을 회전 보정 + 크기 줄여 저장하고 (가로/세로 구분 l/p/s, 폭, 높이)를 돌려줍니다."""
     im = Image.open(io.BytesIO(ph.data))
     im = ImageOps.exif_transpose(im)
     if im.mode not in ("RGB", "L"):
@@ -49,7 +49,18 @@ def save_photo(ph: Photo, dest: Path) -> str:
     im.thumbnail((MAX_PX, MAX_PX), Image.LANCZOS)
     im.save(dest, "JPEG", quality=86, optimize=True, progressive=True)
     r = im.width / im.height
-    return "l" if r > 1.15 else ("p" if r < 0.87 else "s")
+    return ("l" if r > 1.15 else ("p" if r < 0.87 else "s")), im.width, im.height
+
+
+def _img(src: str, w: int, h: int) -> str:
+    return f'<img src="{src}" width="{w}" height="{h}" alt="">'
+
+
+def _cover_frame(cover) -> str:
+    """대표 사진: 사진 전체가 보이도록 틀 안에 넣고, 빈 곳은 같은 사진을 흐리게"""
+    src, ar, cap, w, h = cover
+    return (f'<div class="frame" style="--r:{w / h:.4f}"><i class="blur" style="background-image:url(\'{src}\')"></i>'
+            f'{_img(src, w, h)}</div>')
 
 
 # ---------------------------------------------------------------------------
@@ -116,8 +127,8 @@ def build_mast(t: dict, letter: Letter, cover: tuple | None) -> str:
     subd = f'<div class="sub">{sub}</div>' if sub else ""
     cov = ""
     if cover:
-        src, ar, cap = cover
-        cov = f'<figure class="cover"><img src="{src}" alt="">{f"<figcaption>{esc(cap)}</figcaption>" if cap else ""}</figure>'
+        cap = cover[2]
+        cov = f'<figure class="cover">{_cover_frame(cover)}{f"<figcaption>{esc(cap)}</figcaption>" if cap else ""}</figure>'
     if mast == "classic":
         return (f'<header class="mast mast-classic"><div class="mc-top">{_logo()}{iss}</div>'
                 f'{tag}<h1>{title}</h1>{subd}{strip}{cov}</header>')
@@ -143,7 +154,7 @@ def build_mast(t: dict, letter: Letter, cover: tuple | None) -> str:
                 f'{tag}<h1>{title}</h1><div class="nw-meta">{meta}</div>{strip}{cov}</header>')
     if mast == "air":
         cls = "" if cover else " nocover"
-        stamp = f'<div class="stamp"><img src="{cover[0]}" alt=""></div>' if cover else ""
+        stamp = f'<div class="stamp">{_cover_frame(cover)}</div>' if cover else ""
         return (f'<header class="mast mast-air{cls}"><div class="air-grid"><div>{_logo()}{iss}{tag}<h1>{title}</h1>{subd}</div>'
                 f'{stamp}</div>{strip}</header>')
     raise ValueError(mast)
@@ -170,11 +181,13 @@ def build_blocks(letter: Letter, photos: dict, info_last: bool = True) -> str:
             cls.append("pv")
         media = ""
         if figs:
-            media = '<div class="sec-media" style="--n:%d">%s</div>' % (
-                min(n, 3),
+            sr = sum(w / h for _, _, _, w, h in figs)
+            media = '<div class="sec-media" style="--n:%d;--sr:%.4f">%s</div>' % (
+                n, sr,
                 "".join(
-                    f'<figure class="ar-{ar}"><img src="{src}" alt="">{f"<figcaption>{esc(cap)}</figcaption>" if cap else ""}</figure>'
-                    for src, ar, cap in figs
+                    f'<figure class="ar-{ar}" style="--r:{w / h:.4f}">{_img(src, w, h)}'
+                    f'{f"<figcaption>{esc(cap)}</figcaption>" if cap else ""}</figure>'
+                    for src, ar, cap, w, h in figs
                 ),
             )
         head = ""
@@ -220,14 +233,16 @@ def build_html(letter: Letter, tno: int, work: Path) -> Path:
     for sec in letter.sections:
         for j, ph in enumerate(sec.photos, 1):
             name = f"s{sec.number}_{j}.jpg"
-            if not (pdir / name).exists() or not hasattr(ph, "_ar"):
-                ph._ar = save_photo(ph, pdir / name)
-            photos.setdefault(sec.number, []).append((f"photos/{name}", ph._ar, ph.caption))
+            if not (pdir / name).exists() or not hasattr(ph, "_info"):
+                ph._info = save_photo(ph, pdir / name)
+            ar, w, h = ph._info
+            photos.setdefault(sec.number, []).append((f"photos/{name}", ar, ph.caption, w, h))
     cover = None
     if letter.cover:
-        if not hasattr(letter.cover, "_ar") or not (pdir / "cover.jpg").exists():
-            letter.cover._ar = save_photo(letter.cover, pdir / "cover.jpg")
-        cover = ("photos/cover.jpg", letter.cover._ar, letter.cover.caption)
+        if not hasattr(letter.cover, "_info") or not (pdir / "cover.jpg").exists():
+            letter.cover._info = save_photo(letter.cover, pdir / "cover.jpg")
+        ar, w, h = letter.cover._info
+        cover = ("photos/cover.jpg", ar, letter.cover.caption, w, h)
 
     root_vars = "".join(f"{k}:{v};" for k, v in t["vars"].items())
     cls = [f"L-{t['layout']}", f"M-{t['motif']}", f"P-{t['pray']}", f"V-{t['verse']}", f"I-{t['info']}", "dens-0"]
