@@ -218,11 +218,11 @@ def ask_templates(letter: Letter) -> list[int]:
     for i in range(0, len(TEMPLATES), 4):
         print("   " + "   ".join(f"{t['no']:>2}. {t['name']:<9}" for t in TEMPLATES[i:i + 4]))
     if not sys.stdin or not sys.stdin.isatty():
-        print("  (입력 창이 없어 20개를 모두 만듭니다)")
+        print(f"  (입력 창이 없어 {len(TEMPLATES)}개를 모두 만듭니다)")
         return [t["no"] for t in TEMPLATES]
     while True:
         try:
-            ans = input("\n  템플릿 번호를 입력하세요 (여러 개는 1,5,7 / 엔터만 누르면 20개 전부): ").strip()
+            ans = input(f"\n  템플릿 번호를 입력하세요 (여러 개는 1,5,7 / 엔터만 누르면 {len(TEMPLATES)}개 전부): ").strip()
         except EOFError:
             ans = ""
         if not ans:
@@ -231,7 +231,7 @@ def ask_templates(letter: Letter) -> list[int]:
         bad = [x for x in nums if x not in BY_NO]
         if nums and not bad:
             return nums
-        print("  1~20 사이 번호로 다시 입력해 주세요.")
+        print(f"  1~{len(TEMPLATES)} 사이 번호로 다시 입력해 주세요.")
 
 
 def make_overview(results: list[tuple[int, list[Path]]], out: Path) -> None:

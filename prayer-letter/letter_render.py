@@ -112,6 +112,7 @@ def build_mast(t: dict, letter: Letter, cover: tuple | None) -> str:
     title, issue, sub = esc(letter.title), esc(_issue(letter)), esc(_sub(letter))
     strip = info_strip(letter) if t["info"] == "first" else ""
     iss = f'<div class="issue">{issue}</div>' if issue else ""
+    tag = f'<div class="tag">{esc(t["tag"])}</div>' if t.get("tag") else ""
     subd = f'<div class="sub">{sub}</div>' if sub else ""
     cov = ""
     if cover:
@@ -119,31 +120,31 @@ def build_mast(t: dict, letter: Letter, cover: tuple | None) -> str:
         cov = f'<figure class="cover"><img src="{src}" alt="">{f"<figcaption>{esc(cap)}</figcaption>" if cap else ""}</figure>'
     if mast == "classic":
         return (f'<header class="mast mast-classic"><div class="mc-top">{_logo()}{iss}</div>'
-                f'<h1>{title}</h1>{subd}{strip}{cov}</header>')
+                f'{tag}<h1>{title}</h1>{subd}{strip}{cov}</header>')
     if mast == "band":
         mbsub = f'<div class="mb-sub sub">{sub}</div>' if sub else ""
-        return (f'<header class="mast mast-band"><div class="mb-bar"><div>{iss}<h1>{title}</h1></div>{_logo(True)}</div>'
+        return (f'<header class="mast mast-band"><div class="mb-bar"><div>{iss}{tag}<h1>{title}</h1></div>{_logo(True)}</div>'
                 f'{mbsub}{strip}{cov}</header>')
     if mast == "hero":
-        return (f'<header class="mast mast-hero">{cov}<div class="mh-row"><div>{iss}<h1>{title}</h1>{subd}</div>{_logo()}</div>'
+        return (f'<header class="mast mast-hero">{cov}<div class="mh-row"><div>{iss}{tag}<h1>{title}</h1>{subd}</div>{_logo()}</div>'
                 f'{strip}</header>')
     if mast == "center":
-        return (f'<header class="mast mast-center">{_logo()}{iss}<h1>{title}</h1>{subd}<div class="rule"></div>'
+        return (f'<header class="mast mast-center">{_logo()}{iss}{tag}<h1>{title}</h1>{subd}<div class="rule"></div>'
                 f'{strip}{cov}</header>')
     if mast == "split":
         cls = "" if cover else " nocover"
         return (f'<header class="mast mast-split{cls}"><div class="sp-grid"><div class="sp-txt">{_logo()}'
-                f'<div>{iss}<h1>{title}</h1></div>'
+                f'<div>{iss}{tag}<h1>{title}</h1></div>'
                 f'<div class="sp-bottom sub">{sub or "&nbsp;"}</div></div>{cov}</div>{strip}</header>')
     if mast == "news":
         meta_bits = [b for b in (_issue(letter), letter.country, letter.sender) if b]
         meta = "".join(f"<span>{esc(b)}</span>" for b in meta_bits)
         return (f'<header class="mast mast-news"><div class="nw-top"><span class="issue">PRAYER LETTER</span>{_logo()}</div>'
-                f'<h1>{title}</h1><div class="nw-meta">{meta}</div>{strip}{cov}</header>')
+                f'{tag}<h1>{title}</h1><div class="nw-meta">{meta}</div>{strip}{cov}</header>')
     if mast == "air":
         cls = "" if cover else " nocover"
         stamp = f'<div class="stamp"><img src="{cover[0]}" alt=""></div>' if cover else ""
-        return (f'<header class="mast mast-air{cls}"><div class="air-grid"><div>{_logo()}{iss}<h1>{title}</h1>{subd}</div>'
+        return (f'<header class="mast mast-air{cls}"><div class="air-grid"><div>{_logo()}{iss}{tag}<h1>{title}</h1>{subd}</div>'
                 f'{stamp}</div>{strip}</header>')
     raise ValueError(mast)
 

@@ -1,4 +1,4 @@
-"""개발용: 예시 원고로 20개 템플릿을 모두 만들어 '템플릿 미리보기' 폴더를 채웁니다.
+"""개발용: 예시 원고로 템플릿을 모두 만들어 '템플릿 미리보기' 폴더를 채웁니다.
 
     python3 dev/build_previews.py [작업폴더]
 """
@@ -52,19 +52,20 @@ if not only:
                 pass
         return ImageFont.load_default()
 
-    tw = 360
+    cols = 6 if len(thumbs) > 20 else 5
+    rows = (len(thumbs) + cols - 1) // cols
+    tw = 1880 // cols - 24
     th = int(tw * 297 / 210)
-    cols, rows = 5, 4
     pad, lab = 24, 46
     big = Image.new("RGB", (cols * (tw + pad) + pad, rows * (th + lab + pad) + pad + 70), "#eef1ee")
     d = ImageDraw.Draw(big)
-    d.text((pad, 22), "기도편지 템플릿 20종  -  번호를 골라 [템플릿 번호] 칸에 적어 주세요", fill="#00693e", font=font(34))
+    d.text((pad, 22), f"기도편지 템플릿 {len(thumbs)}종  -  번호를 골라 [템플릿 번호] 칸에 적어 주세요", fill="#00693e", font=font(34))
     for i, (t, im) in enumerate(thumbs):
         r, c = divmod(i, cols)
         x = pad + c * (tw + pad)
         y = 70 + pad + r * (th + lab + pad)
         big.paste(im.resize((tw, th), Image.LANCZOS), (x, y + lab))
         d.rectangle([x - 1, y + lab - 1, x + tw, y + lab + th], outline="#c9d3cc")
-        d.text((x, y + 6), f"{t['no']:02d}  {t['name']}", fill="#1f1f1f", font=font(26))
+        d.text((x, y + 6), f"{t['no']:02d}  {t['name']}", fill="#1f1f1f", font=font(24 if cols > 5 else 26))
     big.save(out / "00_전체보기.jpg", quality=86)
     print("00_전체보기.jpg")

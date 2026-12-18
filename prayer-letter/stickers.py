@@ -65,6 +65,27 @@ SHAPES = {
     "bird": f'<path {_f("--st1")} d="M14 58c0-20 16-34 36-34 14 0 24 7 30 16l16-4-10 12c2 20-14 36-38 36-20 0-34-10-34-26z"/>'
             f'<path {_f("--st2")} d="M30 56c10-12 26-14 36-8-6 14-22 22-36 8z"/>'
             f'<circle style="fill:#333" cx="68" cy="40" r="3.4"/>',
+    "egg": f'<path {_f("--st2")} d="M50 5C71 5 86 37 86 61 86 81 70 95 50 95 30 95 14 81 14 61 14 37 29 5 50 5z"/>'
+           f'<path {_f("--st1")} d="M16 50 26 43 36 50 46 43 56 50 66 43 76 50 85 44 86 57 76 64 66 57 56 64 46 57 36 64 26 57 15 64z"/>'
+           f'<circle {_f("--st3")} cx="38" cy="28" r="5"/><circle {_f("--st3")} cx="60" cy="24" r="4"/>'
+           f'<circle {_f("--st3")} cx="34" cy="80" r="4.5"/><circle {_f("--st3")} cx="58" cy="83" r="5"/><circle {_f("--st3")} cx="74" cy="75" r="3.5"/>',
+    "wheat": f'<rect {_f("--st1")} x="47.5" y="30" width="5" height="66" rx="2.5"/>'
+             + "".join(f'<ellipse {_f("--st3")} cx="{50 + side * 9}" cy="{14 + k * 12}" rx="6" ry="10" '
+                       f'transform="rotate({side * 28} {50 + side * 9} {14 + k * 12})"/>'
+                       for k in range(4) for side in (-1, 1))
+             + f'<ellipse {_f("--st3")} cx="50" cy="8" rx="5.5" ry="9"/>',
+    "maple": f'<rect {_f("--st1")} x="47" y="62" width="6" height="34" rx="3"/>'
+             f'<polygon {_f("--st1")} points="{_star_points(50, 46, 46, 22, n=5)}"/>'
+             f'<polygon {_f("--st1")} points="{_star_points(50, 46, 34, 26, n=10, rot=-72)}"/>'
+             f'<path style="fill:#fff;opacity:.35" d="M49 18h2v50h-2z"/>',
+    "acacia": f'<path {_f("--st1")} d="M46 96c2-18 2-34 0-48l-14-16 4-3 13 14 2-12 4 1-2 14 13-15 4 3-16 19c-1 14-1 29 1 43z"/>'
+              f'<ellipse {_f("--st2")} cx="50" cy="26" rx="46" ry="13"/>'
+              f'<ellipse {_f("--st2")} cx="30" cy="34" rx="20" ry="8"/><ellipse {_f("--st2")} cx="72" cy="33" rx="22" ry="8"/>',
+    "baobab": f'<path {_f("--st1")} d="M30 96c4-16 6-34 6-52 0-6-6-14-14-20l4-4 12 12c0-6-2-14-4-20h6l3 18 6-22h6l-2 22 8-16 5 3-9 19c8-6 14-12 18-18l4 4c-6 8-14 16-18 26 0 18 2 34 6 48z"/>'
+              f'<circle {_f("--st2")} cx="18" cy="20" r="11"/><circle {_f("--st2")} cx="40" cy="8" r="9"/>'
+              f'<circle {_f("--st2")} cx="62" cy="10" r="10"/><circle {_f("--st2")} cx="84" cy="22" r="11"/>',
+    "drop": f'<path {_f("--st1")} d="M50 4C46 14 16 44 16 64a34 34 0 0 0 68 0C84 44 54 14 50 4z"/>'
+            f'<ellipse {HL} cx="36" cy="62" rx="6" ry="11" transform="rotate(20 36 62)"/>',
 }
 
 
@@ -78,12 +99,11 @@ def sticker(name: str, cls: str) -> str:
 
 
 def deco(names: list[str], first: bool) -> str:
-    """첫 쪽: 오른쪽 위 큰 스티커 + 왼쪽 아래 작은 스티커 / 다음 쪽: 모서리에 하나씩"""
+    """첫 쪽: 오른쪽 위에 큰 스티커 하나 / 다음 쪽: 위 모서리에 작은 스티커 하나 (쪽마다 번갈아)"""
     if not names:
         return ""
-    a = names[0]
-    b = names[1] if len(names) > 1 else names[0]
-    c = names[2] if len(names) > 2 else a
     if first:
-        return sticker(a, "s-tr big") + sticker(b, "s-bl")
-    return sticker(c, "s-tr") + sticker(b, "s-bl small")
+        return sticker(names[0], "s-tr big")
+    a = names[1] if len(names) > 1 else names[0]
+    b = names[2] if len(names) > 2 else a
+    return sticker(a, "s-tr pg-a") + sticker(b, "s-tr pg-b")

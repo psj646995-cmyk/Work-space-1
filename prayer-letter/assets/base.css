@@ -366,9 +366,8 @@ figure img, .mast .cover img, .mast-air .stamp img { border-radius: var(--r-img)
 .stk.big { width: 19mm; height: 19mm; }
 .stk.small { width: 12mm; height: 12mm; }
 .stk.s-tr { top: 2mm; right: 3mm; transform: rotate(12deg); }
-.stk.s-bl { bottom: 1.5mm; left: 2.5mm; transform: rotate(-10deg); }
-.page:nth-child(odd) .stk.s-tr:not(.big) { right: auto; left: 3mm; transform: rotate(-12deg); }
-.page:nth-child(odd) .stk.s-bl.small { left: auto; right: 3mm; transform: rotate(10deg); }
+.page:nth-child(even) .stk.pg-b, .page:nth-child(odd) .stk.pg-a { display: none; }
+.page:nth-child(odd) .stk.pg-b { right: auto; left: 3mm; transform: rotate(-12deg); }
 
 /* 마스킹 테이프 (W) */
 .W .sec figure, .W .mast .cover, .W .mast-air .stamp { position: relative; }
@@ -386,3 +385,41 @@ figure img, .mast .cover img, .mast-air .stamp img { border-radius: var(--r-img)
 .Pol .sec figure img, .Pol .mast .cover img { border-radius: 0; }
 .Pol figcaption { font-family: var(--f-hand); font-size: 10pt; line-height: 1.2; color: #555; text-align: center; margin-top: 1.2mm; }
 .mast-split .sp-txt .logo { align-self: flex-start; }
+
+/* 제목 위 손글씨 인사 */
+.mast .tag { display: inline-block; font-family: var(--f-hand); font-size: 18pt; line-height: 1; color: var(--c-accent);
+  transform: rotate(-3deg); margin: 1mm 0 .5mm; }
+
+/* 눈 */
+.M-snow .deco { background-image: radial-gradient(circle, rgba(255,255,255,.95) .7mm, transparent .8mm),
+  radial-gradient(circle, rgba(255,255,255,.8) .45mm, transparent .55mm);
+  background-size: 15mm 15mm, 10mm 10mm; background-position: 2mm 3mm, 7mm 9mm; }
+.M-snow .page { --pad-x: 17mm; --pad-t: 19mm; --pad-b: 14mm; }
+
+/* 아래쪽 물결 / 사바나 언덕 / 초원 (꼬리말 아래 여백에만) */
+.M-waves .deco, .M-savanna .deco, .M-baobab .deco { background-repeat: no-repeat; background-position: bottom center; background-size: 100% auto; }
+.M-waves .deco { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 210 14'%3E%3Cpath d='M0 6q13-6 26 0t26 0 26 0 26 0 26 0 26 0 26 0 28 0V14H0z' fill='%23bfe5f0'/%3E%3Cpath d='M0 9q13-5 26 0t26 0 26 0 26 0 26 0 26 0 26 0 28 0V14H0z' fill='%2393d0e3'/%3E%3C/svg%3E"); }
+.M-savanna .deco { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 210 16'%3E%3Cpath d='M0 10Q30 4 60 9T120 8T180 9T210 7V16H0z' fill='%23f6d6b4'/%3E%3Cpath d='M0 13Q40 9 80 12T160 11T210 12V16H0z' fill='%23eec39a'/%3E%3Cpath d='M163 12c.4-2 .4-3.6 0-5h1c-.3 1.4-.3 3 0 5z' fill='%23b07a52'/%3E%3Cellipse cx='163.5' cy='6.6' rx='6' ry='1.4' fill='%23c98f62'/%3E%3Cpath d='M38 11c.3-1.6.3-2.8 0-4h.8c-.2 1.2-.2 2.4 0 4z' fill='%23b07a52'/%3E%3Cellipse cx='38.4' cy='6.8' rx='4.4' ry='1.1' fill='%23c98f62'/%3E%3C/svg%3E"),
+  linear-gradient(to bottom, #ffe1c6 0, var(--c-bg) 60mm); background-size: 100% auto, 100% 100%; }
+.M-baobab .deco { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 210 16'%3E%3Cpath d='M0 11Q40 6 90 10T210 9V16H0z' fill='%23d8e8bd'/%3E%3Cpath d='M0 13.5Q60 10 120 13T210 12.5V16H0z' fill='%23c3dc9f'/%3E%3Cpath d='M170 11c.6-2.4.7-4.4.4-6l-1.6-1.6.5-.4 1.5 1.3.2-1.6h.7l.1 1.6 1.4-1.4.5.4-1.5 1.7c-.3 1.6-.2 3.6.4 6z' fill='%23a8805e'/%3E%3Ccircle cx='168.6' cy='3' r='1.2' fill='%2396c26e'/%3E%3Ccircle cx='171' cy='2.2' r='1.3' fill='%2396c26e'/%3E%3Ccircle cx='173.2' cy='3.1' r='1.1' fill='%2396c26e'/%3E%3C/svg%3E"); }
+.M-waves .page, .M-savanna .page, .M-baobab .page { --pad-x: 17mm; --pad-t: 18mm; --pad-b: 15mm; }
+
+/* 아프리카 켄테 천 띠 (위/아래) */
+.M-kente .deco::before, .M-kente .deco::after { content: ""; position: absolute; left: 0; right: 0; height: 7mm;
+  background-image: repeating-linear-gradient(0deg, rgba(255,255,255,.38) 0 .5mm, transparent .5mm 1.6mm),
+    repeating-linear-gradient(90deg, var(--k1) 0 10mm, var(--k4) 10mm 11.5mm, var(--k2) 11.5mm 19mm, var(--k1) 19mm 21mm,
+      var(--k3) 21mm 30mm, var(--k4) 30mm 31.5mm, var(--k2) 31.5mm 34mm, var(--k3) 34mm 40mm); }
+.M-kente .deco::before { top: 0; }
+.M-kente .deco::after { bottom: 0; }
+.M-kente .page { --pad-x: 17mm; --pad-t: 18mm; --pad-b: 14mm; }
+
+/* 아프리카 머드클로스 무늬 (양옆) */
+.M-mudcloth .deco::before, .M-mudcloth .deco::after { content: ""; position: absolute; top: 0; bottom: 0; width: 9mm;
+  background-color: var(--k1);
+  background-image: radial-gradient(circle, var(--k2) .45mm, transparent .55mm),
+    repeating-linear-gradient(0deg, transparent 0 5mm, var(--k2) 5mm 5.5mm, transparent 5.5mm 6.5mm, var(--k2) 6.5mm 7mm, transparent 7mm 12mm),
+    linear-gradient(90deg, transparent 0 4.25mm, var(--k2) 4.25mm 4.75mm, transparent 4.75mm);
+  background-size: 9mm 3mm, 100% 12mm, 9mm 12mm; background-position: 0 1.5mm, 0 0, 0 9mm; }
+.M-mudcloth .deco::before { left: 0; }
+.M-mudcloth .deco::after { right: 0; }
+.M-mudcloth .page { --pad-x: 19mm; --pad-t: 15mm; --pad-b: 12mm; }
